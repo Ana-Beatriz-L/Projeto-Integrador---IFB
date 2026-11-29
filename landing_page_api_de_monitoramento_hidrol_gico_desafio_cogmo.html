@@ -1,0 +1,2442 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="API de Monitoramento Hidrológico — Desafio COGMO Technology. API REST em Python, Django e DRF para acompanhamento de nível de rios e chuvas em estações simuladas.">
+  <title>Monitoramento Hidrológico • API REST | Desafio COGMO</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans, Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    /* ==========================================================================
+       1. VARIÁVEIS & RESET (CSS3 PURO)
+       ========================================================================== */
+    :root {
+      /* Paleta Tecnológica & Monitoramento Ambiental */
+      --navy-950: #060d1b;
+      --navy-900: #0b1426;
+      --navy-800: #111f38;
+      --slate-800: #1e293b;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-400: #94a3b8;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --slate-50: #f8fafc;
+      --white: #ffffff;
+
+      /* Destaques Ciano & Esmeralda */
+      --cyan-500: #06b6d4;
+      --cyan-600: #0891b2;
+      --cyan-400: #22d3ee;
+      --emerald-500: #10b981;
+      --emerald-600: #059669;
+      --emerald-400: #34d399;
+      --amber-400: #fbbf24;
+      --rose-500: #f43f5e;
+
+      /* Gradientes */
+      --gradient-brand: linear-gradient(135deg, var(--cyan-500), var(--emerald-500));
+      --gradient-hero: radial-gradient(circle at 80% 20%, rgba(6, 182, 212, 0.16), transparent 45%),
+                       radial-gradient(circle at 15% 85%, rgba(16, 185, 129, 0.12), transparent 45%),
+                       linear-gradient(180deg, var(--navy-950) 0%, var(--navy-900) 100%);
+
+      /* Tipografia */
+      --font-heading: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+
+      /* Espaçamentos & Bordas */
+      --container-max: 1200px;
+      --nav-height: 76px;
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-pill: 9999px;
+
+      /* Sombras */
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 10px 30px -10px rgba(15, 23, 42, 0.12);
+      --shadow-lg: 0 25px 50px -12px rgba(6, 13, 27, 0.35);
+      --shadow-glow: 0 0 28px rgba(6, 182, 212, 0.25);
+
+      /* Transições */
+      --transition-fast: 180ms cubic-bezier(0.4, 0, 0.2, 1);
+      --transition-base: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: var(--nav-height);
+      font-size: 16px;
+    }
+
+    body {
+      font-family: var(--font-body);
+      color: var(--slate-800);
+      background-color: var(--slate-50);
+      line-height: 1.65;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: var(--font-heading);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    ul {
+      list-style: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--container-max);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Utilitários de Seção */
+    .section {
+      padding: 96px 0;
+      position: relative;
+    }
+
+    .section--dark {
+      background-color: var(--navy-900);
+      color: var(--white);
+    }
+
+    .section--light {
+      background-color: var(--white);
+    }
+
+    .section--subtle {
+      background-color: var(--slate-50);
+    }
+
+    .section-header {
+      max-width: 700px;
+      margin: 0 auto 60px;
+      text-align: center;
+    }
+
+    .section-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan-600);
+      background: rgba(6, 182, 212, 0.1);
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      margin-bottom: 16px;
+    }
+
+    .section--dark .section-eyebrow {
+      color: var(--cyan-400);
+      background: rgba(34, 211, 238, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.2);
+    }
+
+    .section-title {
+      font-size: clamp(1.85rem, 3.2vw, 2.5rem);
+      font-weight: 800;
+      margin-bottom: 16px;
+      color: var(--navy-900);
+    }
+
+    .section--dark .section-title {
+      color: var(--white);
+    }
+
+    .section-subtitle {
+      font-size: 1.0625rem;
+      color: var(--slate-600);
+    }
+
+    .section--dark .section-subtitle {
+      color: var(--slate-400);
+    }
+
+    /* Botões */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 13px 24px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 0.9375rem;
+      transition: transform var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast);
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn--primary {
+      background: var(--gradient-brand);
+      color: var(--navy-950);
+      box-shadow: 0 8px 20px -6px rgba(6, 182, 212, 0.45);
+    }
+
+    .btn--primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px -6px rgba(16, 185, 129, 0.55);
+    }
+
+    .btn--secondary {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--white);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+    }
+
+    .btn--secondary:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(34, 211, 238, 0.5);
+      transform: translateY(-2px);
+    }
+
+    .btn--sm {
+      padding: 9px 18px;
+      font-size: 0.875rem;
+    }
+
+    /* Animação de Revelação no Scroll */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 650ms cubic-bezier(0.22, 1, 0.36, 1), transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ==========================================================================
+       2. HEADER / NAVBAR FIXA
+       ========================================================================== */
+    .navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: var(--nav-height);
+      z-index: 1000;
+      background: rgba(6, 13, 27, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      transition: background-color var(--transition-base), box-shadow var(--transition-base);
+    }
+
+    .navbar.is-scrolled {
+      background: rgba(6, 13, 27, 0.96);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .navbar__inner {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--white);
+      font-family: var(--font-heading);
+      font-weight: 800;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand__icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--gradient-brand);
+      display: grid;
+      place-items: center;
+      color: var(--navy-950);
+      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.35);
+    }
+
+    .brand__tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--emerald-400);
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      margin-left: 2px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+    }
+
+    .nav-link {
+      font-size: 0.925rem;
+      font-weight: 500;
+      color: var(--slate-300, #cbd5e1);
+      position: relative;
+      padding: 6px 0;
+      transition: color var(--transition-fast);
+    }
+
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 0;
+      height: 2px;
+      background: var(--gradient-brand);
+      border-radius: 2px;
+      transition: width var(--transition-fast);
+    }
+
+    .nav-link:hover,
+    .nav-link.is-active {
+      color: var(--white);
+    }
+
+    .nav-link:hover::after,
+    .nav-link.is-active::after {
+      width: 100%;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Menu Hambúrguer Mobile */
+    .menu-toggle {
+      display: none;
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--white);
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mobile-drawer {
+      display: none;
+      position: fixed;
+      top: var(--nav-height);
+      left: 0;
+      width: 100%;
+      background: var(--navy-900);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 24px;
+      flex-direction: column;
+      gap: 18px;
+      z-index: 999;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .mobile-drawer.is-open {
+      display: flex;
+    }
+
+    .mobile-drawer .nav-link {
+      font-size: 1.05rem;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    /* ==========================================================================
+       3. HERO SECTION
+       ========================================================================== */
+    .hero {
+      padding: calc(var(--nav-height) + 64px) 0 88px;
+      background: var(--gradient-hero);
+      color: var(--white);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Grade sutil de fundo */
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(circle at center, black 40%, transparent 85%);
+      pointer-events: none;
+    }
+
+    .hero__grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 56px;
+      align-items: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero__badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 16px;
+      border-radius: var(--radius-pill);
+      background: rgba(6, 182, 212, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.28);
+      color: var(--cyan-400);
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 24px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald-400);
+      box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
+      70% { box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+    }
+
+    .hero__title {
+      font-size: clamp(2.2rem, 4.4vw, 3.45rem);
+      font-weight: 800;
+      line-height: 1.12;
+      margin-bottom: 20px;
+    }
+
+    .text-gradient {
+      background: var(--gradient-brand);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero__subtitle {
+      font-size: 1.125rem;
+      color: #cbd5e1;
+      margin-bottom: 34px;
+      max-width: 560px;
+    }
+
+    .hero__ctas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 40px;
+    }
+
+    .hero__meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 28px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .hero__meta-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hero__meta-value {
+      font-family: var(--font-heading);
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--white);
+    }
+
+    .hero__meta-label {
+      font-size: 0.8125rem;
+      color: var(--slate-400);
+    }
+
+    /* Mockup Interativo do Dashboard (HTML/CSS/SVG Puro) */
+    .dashboard-mockup {
+      background: rgba(17, 31, 56, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-lg), var(--shadow-glow);
+      backdrop-filter: blur(12px);
+    }
+
+    .mockup__topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .mockup__dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .mockup__dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .mockup__dot:nth-child(1) { background: #fb7185; }
+    .mockup__dot:nth-child(2) { background: #fbbf24; }
+    .mockup__dot:nth-child(3) { background: #34d399; }
+
+    .mockup__station-select {
+      display: flex;
+      gap: 6px;
+      background: rgba(6, 13, 27, 0.65);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .station-pill {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--slate-400);
+      padding: 4px 10px;
+      border-radius: 6px;
+      transition: all var(--transition-fast);
+    }
+
+    .station-pill.is-active {
+      background: rgba(6, 182, 212, 0.2);
+      color: var(--cyan-400);
+    }
+
+    .mockup__kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card {
+      background: rgba(6, 13, 27, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 12px;
+      padding: 14px 12px;
+    }
+
+    .kpi-card__label {
+      font-size: 0.72rem;
+      color: var(--slate-400);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    .kpi-card__val {
+      font-family: var(--font-heading);
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--white);
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    .kpi-card__trend {
+      font-size: 0.72rem;
+      font-weight: 600;
+      margin-top: 4px;
+      color: var(--emerald-400);
+    }
+
+    .mockup__chart-box {
+      background: rgba(6, 13, 27, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .mockup__chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 0.8rem;
+    }
+
+    .mockup__chart-title {
+      font-weight: 600;
+      color: var(--white);
+    }
+
+    .mockup__status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      color: var(--emerald-400);
+    }
+
+    .chart-svg {
+      width: 100%;
+      height: 125px;
+      display: block;
+    }
+
+    .mockup__footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      color: var(--slate-400);
+      font-family: var(--font-mono);
+    }
+
+    /* ==========================================================================
+       4. PROBLEMA E SOLUÇÃO
+       ========================================================================== */
+    .comparison-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 28px;
+      margin-bottom: 48px;
+    }
+
+    .comparison-card {
+      padding: 36px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--slate-200);
+      background: var(--white);
+      box-shadow: var(--shadow-sm);
+      transition: transform var(--transition-base), box-shadow var(--transition-base);
+    }
+
+    .comparison-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .comparison-card--solution {
+      background: linear-gradient(180deg, #f0fdfa 0%, #ffffff 100%);
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .comparison-card__badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 5px 12px;
+      border-radius: var(--radius-pill);
+      margin-bottom: 18px;
+    }
+
+    .badge--problem {
+      background: rgba(244, 63, 94, 0.1);
+      color: #e11d48;
+    }
+
+    .badge--solution {
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--emerald-600);
+    }
+
+    .comparison-card h3 {
+      font-size: 1.4rem;
+      margin-bottom: 14px;
+      color: var(--navy-900);
+    }
+
+    .comparison-card p {
+      color: var(--slate-600);
+      margin-bottom: 22px;
+    }
+
+    .check-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .check-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 0.95rem;
+      color: var(--slate-700);
+    }
+
+    .check-list svg {
+      flex-shrink: 0;
+      margin-top: 3px;
+    }
+
+    /* Barra de Métricas Animadas */
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      background: var(--navy-900);
+      color: var(--white);
+      padding: 32px;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+    }
+
+    .metric-box {
+      text-align: center;
+      padding: 8px;
+    }
+
+    .metric-box__num {
+      font-family: var(--font-heading);
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--cyan-400);
+      margin-bottom: 4px;
+    }
+
+    .metric-box__label {
+      font-size: 0.875rem;
+      color: var(--slate-400);
+    }
+
+    /* ==========================================================================
+       5. PRINCIPAIS FUNCIONALIDADES (GRID DE CARDS)
+       ========================================================================== */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .feature-card {
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-md);
+      padding: 30px;
+      transition: transform var(--transition-base), box-shadow var(--transition-base), border-color var(--transition-base);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .feature-card:hover {
+      transform: translateY(-6px);
+      box-shadow: var(--shadow-md);
+      border-color: rgba(6, 182, 212, 0.45);
+    }
+
+    .feature-card__icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.14), rgba(16, 185, 129, 0.14));
+      color: var(--cyan-600);
+      display: grid;
+      place-items: center;
+      margin-bottom: 20px;
+    }
+
+    .feature-card h3 {
+      font-size: 1.15rem;
+      color: var(--navy-900);
+      margin-bottom: 10px;
+    }
+
+    .feature-card p {
+      font-size: 0.94rem;
+      color: var(--slate-600);
+      flex: 1;
+    }
+
+    /* ==========================================================================
+       6. ARQUITETURA, STACK E API REST
+       ========================================================================== */
+    .arch-layout {
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 44px;
+      align-items: start;
+    }
+
+    .stack-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .stack-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      transition: border-color var(--transition-fast), background-color var(--transition-fast);
+    }
+
+    .stack-card:hover {
+      border-color: rgba(34, 211, 238, 0.4);
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .stack-card__tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--emerald-400);
+      margin-bottom: 6px;
+    }
+
+    .stack-card__name {
+      font-family: var(--font-heading);
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--white);
+      margin-bottom: 6px;
+    }
+
+    .stack-card__desc {
+      font-size: 0.85rem;
+      color: var(--slate-400);
+    }
+
+    /* Bloco de Terminal / API Explorer */
+    .api-terminal {
+      background: var(--navy-950);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .api-terminal__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 18px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .api-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .api-tab {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--slate-400);
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: transparent;
+      border: 1px solid transparent;
+      transition: all var(--transition-fast);
+    }
+
+    .api-tab:hover {
+      color: var(--white);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .api-tab.is-active {
+      color: var(--cyan-400);
+      background: rgba(6, 182, 212, 0.14);
+      border-color: rgba(34, 211, 238, 0.35);
+    }
+
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--slate-400);
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: all var(--transition-fast);
+    }
+
+    .copy-btn:hover {
+      color: var(--white);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .api-terminal__req {
+      padding: 14px 20px;
+      background: rgba(6, 182, 212, 0.06);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      overflow-x: auto;
+    }
+
+    .http-method {
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+    }
+
+    .http-method--get {
+      background: rgba(16, 185, 129, 0.2);
+      color: var(--emerald-400);
+    }
+
+    .http-method--post {
+      background: rgba(6, 182, 212, 0.2);
+      color: var(--cyan-400);
+    }
+
+    .api-terminal__body {
+      padding: 20px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      line-height: 1.6;
+      color: #e2e8f0;
+      overflow-x: auto;
+      max-height: 360px;
+    }
+
+    .json-key { color: #38bdf8; }
+    .json-str { color: #34d399; }
+    .json-num { color: #fbbf24; }
+    .json-bool { color: #f472b6; }
+
+    /* ==========================================================================
+       7. COMO FUNCIONA (PASSO A PASSO)
+       ========================================================================== */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+      position: relative;
+    }
+
+    .step-card {
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-md);
+      padding: 28px 24px;
+      position: relative;
+      transition: transform var(--transition-base), box-shadow var(--transition-base);
+    }
+
+    .step-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .step-card__num {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--navy-900);
+      color: var(--cyan-400);
+      font-family: var(--font-heading);
+      font-weight: 800;
+      font-size: 1rem;
+      display: grid;
+      place-items: center;
+      margin-bottom: 18px;
+    }
+
+    .step-card h3 {
+      font-size: 1.08rem;
+      color: var(--navy-900);
+      margin-bottom: 10px;
+    }
+
+    .step-card p {
+      font-size: 0.9rem;
+      color: var(--slate-600);
+    }
+
+    /* ==========================================================================
+       8. EQUIPE & CTA FINAL
+       ========================================================================== */
+    .team-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      margin-bottom: 64px;
+    }
+
+    .team-card {
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-md);
+      padding: 26px 20px;
+      text-align: center;
+      transition: transform var(--transition-base), box-shadow var(--transition-base);
+    }
+
+    .team-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .team-avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      margin: 0 auto 14px;
+      background: linear-gradient(135deg, var(--navy-800), var(--cyan-600));
+      color: var(--white);
+      font-family: var(--font-heading);
+      font-weight: 800;
+      font-size: 1.2rem;
+      display: grid;
+      place-items: center;
+    }
+
+    .team-card h3 {
+      font-size: 1.05rem;
+      color: var(--navy-900);
+      margin-bottom: 4px;
+    }
+
+    .team-card__role {
+      font-size: 0.85rem;
+      color: var(--slate-500);
+      margin-bottom: 14px;
+    }
+
+    .team-card__link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--cyan-600);
+    }
+
+    .team-card__link:hover {
+      text-decoration: underline;
+    }
+
+    .cta-banner {
+      background: var(--gradient-hero);
+      color: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 52px 40px;
+      text-align: center;
+      border: 1px solid rgba(34, 211, 238, 0.22);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .cta-banner h2 {
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      margin-bottom: 14px;
+    }
+
+    .cta-banner p {
+      color: #cbd5e1;
+      max-width: 600px;
+      margin: 0 auto 28px;
+    }
+
+    .cta-banner__actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    /* ==========================================================================
+       9. FOOTER
+       ========================================================================== */
+    .footer {
+      background: var(--navy-950);
+      color: var(--slate-400);
+      padding: 64px 0 32px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .footer__grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr;
+      gap: 48px;
+      padding-bottom: 44px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .footer__desc {
+      margin-top: 16px;
+      font-size: 0.92rem;
+      max-width: 380px;
+    }
+
+    .footer__title {
+      color: var(--white);
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .footer__links {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.9rem;
+    }
+
+    .footer__links a:hover {
+      color: var(--cyan-400);
+    }
+
+    .footer__bottom {
+      padding-top: 28px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      font-size: 0.85rem;
+    }
+
+    /* ==========================================================================
+       9.5. MODAL DE ACESSO À DOCUMENTAÇÃO DA API (SWAGGER / REDOC)
+       ========================================================================== */
+    .api-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: rgba(6, 13, 27, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .api-modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .api-modal {
+      width: 100%;
+      max-width: 620px;
+      background: var(--navy-900);
+      color: var(--white);
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      animation: modalFadeIn 220ms ease-out;
+    }
+
+    @keyframes modalFadeIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .api-modal__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .api-modal__title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .api-modal__close {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      color: var(--slate-400);
+      display: grid;
+      place-items: center;
+      transition: background-color var(--transition-fast), color var(--transition-fast);
+    }
+
+    .api-modal__close:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--white);
+    }
+
+    .api-modal__body {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      max-height: 75vh;
+      overflow-y: auto;
+    }
+
+    .api-modal__notice {
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      background: rgba(6, 182, 212, 0.1);
+      border: 1px solid rgba(34, 211, 238, 0.22);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+    }
+
+    .api-modal__field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--slate-400);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .api-modal__input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .api-modal__input {
+      flex: 1;
+      background: var(--navy-950);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      color: var(--cyan-400);
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    .api-modal__input:focus {
+      border-color: var(--cyan-400);
+    }
+
+    .api-modal__cmd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--navy-950);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--emerald-400);
+    }
+
+    .api-modal__routes {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .api-route-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+    }
+
+    .api-route-item code {
+      font-family: var(--font-mono);
+      color: #e2e8f0;
+    }
+
+    .api-route-item span {
+      color: var(--slate-400);
+      font-size: 0.78rem;
+      text-align: right;
+    }
+
+    .api-modal__footer {
+      padding: 16px 24px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    /* ==========================================================================
+       10. RESPONSIVIDADE (TABLET E MOBILE)
+       ========================================================================== */
+    @media (max-width: 1024px) {
+      .hero__grid,
+      .arch-layout {
+        grid-template-columns: 1fr;
+        gap: 40px;
+      }
+
+      .features-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .steps-grid,
+      .metrics-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .team-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    @media (max-width: 768px) {
+      .section {
+        padding: 72px 0;
+      }
+
+      .nav-links,
+      .nav-actions .btn {
+        display: none;
+      }
+
+      .menu-toggle {
+        display: inline-flex;
+      }
+
+      .comparison-grid,
+      .features-grid,
+      .steps-grid,
+      .team-grid,
+      .stack-grid,
+      .footer__grid {
+        grid-template-columns: 1fr;
+      }
+
+      .mockup__kpis {
+        grid-template-columns: 1fr;
+      }
+
+      .cta-banner {
+        padding: 36px 22px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       HEADER / NAVBAR FIXA
+       ======================================================================== -->
+  <header class="navbar" id="navbar">
+    <div class="container navbar__inner">
+      <a href="#inicio" class="brand" aria-label="Monitoramento Hidrológico Início">
+        <span class="brand__icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+          </svg>
+        </span>
+        <span>HidroAPI</span>
+        <span class="brand__tag">COGMO</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Navegação principal">
+        <a href="#sobre" class="nav-link">Sobre</a>
+        <a href="#funcionalidades" class="nav-link">Funcionalidades</a>
+        <a href="#arquitetura" class="nav-link">Arquitetura</a>
+        <a href="#api" class="nav-link">API</a>
+        <a href="#equipe" class="nav-link">Equipe</a>
+      </nav>
+
+      <div class="nav-actions">
+        <!-- Link configurável para o Swagger / Dashboard da aplicação -->
+        <a href="http://127.0.0.1:8000/api/docs" target="_blank" rel="noopener noreferrer" class="btn btn--primary btn--sm" data-api-route="/api/docs" data-api-label="Swagger UI (/api/docs)">
+          Acessar Swagger / API
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+        </a>
+
+        <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu" aria-expanded="false" aria-controls="mobileDrawer">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="6" x2="21" y2="6"/>
+            <line x1="3" y1="12" x2="21" y2="12"/>
+            <line x1="3" y1="18" x2="21" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Menu Mobile -->
+  <nav class="mobile-drawer" id="mobileDrawer" aria-label="Navegação mobile">
+    <a href="#sobre" class="nav-link">Sobre</a>
+    <a href="#funcionalidades" class="nav-link">Funcionalidades</a>
+    <a href="#arquitetura" class="nav-link">Arquitetura</a>
+    <a href="#api" class="nav-link">API</a>
+    <a href="#equipe" class="nav-link">Equipe</a>
+    <a href="http://127.0.0.1:8000/api/docs" target="_blank" rel="noopener noreferrer" class="btn btn--primary" data-api-route="/api/docs" data-api-label="Swagger UI (/api/docs)">
+      Acessar Swagger / API
+    </a>
+  </nav>
+
+  <main id="inicio">
+    <!-- ======================================================================
+         HERO SECTION
+         ====================================================================== -->
+    <section class="hero">
+      <div class="container hero__grid">
+        <div class="hero__content">
+          <div class="hero__badge">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            Desafio COGMO Technology • Projeto Integrador IFB
+          </div>
+
+          <h1 class="hero__title">
+            API de Monitoramento <span class="text-gradient">Hidrológico</span> de rios e chuvas.
+          </h1>
+
+          <p class="hero__subtitle">
+            Backend REST em Python + Django que simula o acompanhamento de estações hidrológicas, entregando resumos das últimas leituras e séries históricas de <strong>nível do rio (m)</strong> e <strong>chuva (mm/h)</strong> a partir de dados sintéticos reproduzíveis.
+          </p>
+
+          <div class="hero__ctas">
+            <a href="http://127.0.0.1:8000/api/docs" target="_blank" rel="noopener noreferrer" class="btn btn--primary" data-api-route="/api/docs" data-api-label="Swagger UI (/api/docs)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              Testar no Swagger (Try it out)
+            </a>
+            <a href="#api" class="btn btn--secondary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              Explorar Endpoints
+            </a>
+            <a href="https://github.com/Ana-Beatriz-L/Projeto-Integrador---IFB" target="_blank" rel="noopener noreferrer" class="btn btn--secondary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
+              Ver no GitHub
+            </a>
+          </div>
+
+          <div class="hero__meta">
+            <div class="hero__meta-item">
+              <span class="hero__meta-value">EST-01..03</span>
+              <span class="hero__meta-label">Estações no seed</span>
+            </div>
+            <div class="hero__meta-item">
+              <span class="hero__meta-value">438</span>
+              <span class="hero__meta-label">Observações simuladas</span>
+            </div>
+            <div class="hero__meta-item">
+              <span class="hero__meta-value">simulated: true</span>
+              <span class="hero__meta-label">Contrato transparente</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mockup Interativo do Dashboard (HTML/CSS/SVG Puro) -->
+        <div class="dashboard-mockup" aria-label="Prévia interativa das leituras da API">
+          <div class="mockup__topbar">
+            <div class="mockup__dots" aria-hidden="true">
+              <span class="mockup__dot"></span>
+              <span class="mockup__dot"></span>
+              <span class="mockup__dot"></span>
+            </div>
+
+            <div class="mockup__station-select" role="tablist" aria-label="Selecionar estação simulada">
+              <button type="button" class="station-pill is-active" data-station="EST-01" role="tab" aria-selected="true">EST-01</button>
+              <button type="button" class="station-pill" data-station="EST-02" role="tab" aria-selected="false">EST-02</button>
+              <button type="button" class="station-pill" data-station="EST-03" role="tab" aria-selected="false">EST-03</button>
+            </div>
+          </div>
+
+          <div class="mockup__kpis">
+            <div class="kpi-card">
+              <div class="kpi-card__label">Nível do Rio</div>
+              <div class="kpi-card__val"><span id="kpiLevel">1.13</span><small style="font-size:0.75rem;color:var(--slate-400);">m</small></div>
+              <div class="kpi-card__trend" id="kpiLevelTrend">metric: level (UTC)</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-card__label">Chuva</div>
+              <div class="kpi-card__val"><span id="kpiRain">2.40</span><small style="font-size:0.75rem;color:var(--slate-400);">mm/h</small></div>
+              <div class="kpi-card__trend" id="kpiRainTrend">metric: rain (UTC)</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-card__label">Janela</div>
+              <div class="kpi-card__val"><span id="kpiHours">24</span><small style="font-size:0.75rem;color:var(--slate-400);">h</small></div>
+              <div class="kpi-card__trend" id="kpiPoints">25 pontos (1 a 72h)</div>
+            </div>
+          </div>
+
+          <div class="mockup__chart-box">
+            <div class="mockup__chart-header">
+              <span class="mockup__chart-title" id="chartTitle">Série de Nível • EST-01 (Últimas 24h)</span>
+              <span class="mockup__status">
+                <span class="pulse-dot" style="width:6px;height:6px;" aria-hidden="true"></span>
+                simulated: true
+              </span>
+            </div>
+
+            <svg class="chart-svg" viewBox="0 0 420 120" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.38"/>
+                  <stop offset="100%" stop-color="#06b6d4" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <line x1="0" y1="30" x2="420" y2="30" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4"/>
+              <line x1="0" y1="65" x2="420" y2="65" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4"/>
+              <line x1="0" y1="100" x2="420" y2="100" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4"/>
+              <path id="chartArea" d="M0,85 C40,75 70,60 110,64 C150,68 180,42 220,38 C260,34 300,52 340,40 C375,30 400,26 420,28 L420,120 L0,120 Z" fill="url(#chartFill)"/>
+              <path id="chartLine" d="M0,85 C40,75 70,60 110,64 C150,68 180,42 220,38 C260,34 300,52 340,40 C375,30 400,26 420,28" fill="none" stroke="#22d3ee" stroke-width="2.8" stroke-linecap="round"/>
+              <circle id="chartDot" cx="340" cy="40" r="5" fill="#10b981" stroke="#060d1b" stroke-width="2"/>
+            </svg>
+          </div>
+
+          <div class="mockup__footer">
+            <span id="mockupEndpoint">GET /api/stations/EST-01/series?metric=level&amp;hours=24</span>
+            <span>200 OK</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         PROBLEMA E SOLUÇÃO (SOBRE)
+         ====================================================================== -->
+    <section class="section section--light" id="sobre">
+      <div class="container">
+        <header class="section-header reveal">
+          <span class="section-eyebrow">Sobre o Projeto</span>
+          <h2 class="section-title">Monitoramento hidrológico estruturado e pronto para consumo</h2>
+          <p class="section-subtitle">
+            Desenvolvido por um grupo de três estudantes para o Desafio COGMO Technology, o projeto adapta o escopo original (Node.js/Express) para um backend robusto em Python, Django e Django REST Framework.
+          </p>
+        </header>
+
+        <div class="comparison-grid">
+          <article class="comparison-card reveal">
+            <span class="comparison-card__badge badge--problem">O Desafio</span>
+            <h3>Dados hidrológicos sem padronização dificultam a análise</h3>
+            <p>
+              Misturar séries de nível e chuva, trabalhar com fusos horários inconsistentes ou duplicar leituras ao reimportar bases sintéticas compromete qualquer interface de monitoramento.
+            </p>
+            <ul class="check-list">
+              <li>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e11d48" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                <span>Métricas misturadas sem unidade explícita geram interpretações incorretas.</span>
+              </li>
+              <li>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e11d48" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                <span>Reimportações sem chave única duplicam observações no banco de dados.</span>
+              </li>
+              <li>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e11d48" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                <span>Falta de transparência sobre dados simulados pode induzir uso indevido em alertas.</span>
+              </li>
+            </ul>
+          </article>
+
+          <article class="comparison-card comparison-card--solution reveal">
+            <span class="comparison-card__badge badge--solution">A Solução</span>
+            <h3>Contrato REST rigoroso, UTC nativo e seed determinístico</h3>
+            <p>
+              A API separa estações e observações em modelo relacional normalizado, valida parâmetros estritamente e marca todas as respostas — inclusive erros — com <code>"simulated": true</code>.
+            </p>
+            <ul class="check-list">
+              <li>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span><strong>Nível (m) e Chuva (mm/h)</strong> separados via parâmetro obrigatório <code>metric</code>.</span>
+              </li>
+              <li>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span><strong>Unicidade garantida</strong> em <code>(station_id, metric, observed_at)</code> para importação idempotente.</span>
+              </li>
+              <li>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span><strong>Horários em UTC (ISO 8601)</strong> e sem preenchimento artificial de lacunas.</span>
+              </li>
+            </ul>
+          </article>
+        </div>
+
+        <!-- Barra de Métricas Animadas -->
+        <div class="metrics-strip reveal" aria-label="Números do projeto">
+          <div class="metric-box">
+            <div class="metric-box__num"><span class="counter" data-target="3">0</span></div>
+            <div class="metric-box__label">Estações no Seed (EST-01 a 03)</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-box__num"><span class="counter" data-target="438">0</span></div>
+            <div class="metric-box__label">Observações Sintéticas</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-box__num"><span class="counter" data-target="4">0</span></div>
+            <div class="metric-box__label">Rotas GET Documentadas</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-box__num"><span class="counter" data-target="72">0</span>h</div>
+            <div class="metric-box__label">Janela Máxima de Série</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         PRINCIPAIS FUNCIONALIDADES
+         ====================================================================== -->
+    <section class="section section--subtle" id="funcionalidades">
+      <div class="container">
+        <header class="section-header reveal">
+          <span class="section-eyebrow">Funcionalidades</span>
+          <h2 class="section-title">Recursos implementados no backend</h2>
+          <p class="section-subtitle">
+            Cada detalhe foi projetado para oferecer previsibilidade, segurança de dados e facilidade de integração com qualquer frontend.
+          </p>
+        </header>
+
+        <div class="features-grid">
+          <article class="feature-card reveal">
+            <div class="feature-card__icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            </div>
+            <h3>Catálogo de Estações</h3>
+            <p>Lista as estações cadastradas (<code>EST-01</code>, <code>EST-02</code> e <code>EST-03</code>) com nome, rio e município armazenados em tabela normalizada.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-card__icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </div>
+            <h3>Resumo das Últimas Leituras</h3>
+            <p>O endpoint <code>/summary</code> consolida os dados da estação junto da leitura mais recente de nível do rio (<code>m</code>) e chuva (<code>mm/h</code>).</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-card__icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <h3>Séries Temporais por Janela</h3>
+            <p>Consulta histórica filtrada por <code>metric</code> (<code>level</code> ou <code>rain</code>) e <code>hours</code> de 1 a 72 (padrão 24h), terminando na última leitura registrada.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-card__icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </div>
+            <h3>Seed Reproduzível via CSV</h3>
+            <p>Script determinístico gera <code>stations.csv</code> e <code>observations.csv</code> (438 registros) e comando Django importa sem duplicar dados existentes.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-card__icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </div>
+            <h3>Documentação OpenAPI Automática</h3>
+            <p>Integração com <code>drf-spectacular</code> disponibilizando Swagger UI interativo (Try it out), Redoc para leitura e schema OpenAPI.</p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-card__icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <h3>Erros Padronizados &amp; CORS</h3>
+            <p>Respostas consistentes para 400, 404 e 405 com código semântico, consultas seguras via ORM do Django e <code>django-cors-headers</code> pronto para frontends.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         ARQUITETURA, STACK E API REST
+         ====================================================================== -->
+    <section class="section section--dark" id="arquitetura">
+      <div class="container">
+        <header class="section-header reveal">
+          <span class="section-eyebrow">Arquitetura &amp; Contrato</span>
+          <h2 class="section-title">Stack Python/Django e exemplos reais da API</h2>
+          <p class="section-subtitle">
+            Modelo relacional em duas tabelas (<code>stations</code> 1:N <code>observations</code>) com integridade referencial, cascata e documentação OpenAPI.
+          </p>
+        </header>
+
+        <div class="arch-layout" id="api">
+          <div class="stack-grid reveal">
+            <div class="stack-card">
+              <div class="stack-card__tag">Linguagem</div>
+              <div class="stack-card__name">Python 3.10+</div>
+              <p class="stack-card__desc">Base do projeto, scripts de geração de seed determinístico e gerenciamento de ambiente virtual.</p>
+            </div>
+
+            <div class="stack-card">
+              <div class="stack-card__tag">Framework &amp; ORM</div>
+              <div class="stack-card__name">Django</div>
+              <p class="stack-card__desc">Migrations, painel <code>/admin/</code>, comando customizado <code>import_observations</code> e queries parametrizadas.</p>
+            </div>
+
+            <div class="stack-card">
+              <div class="stack-card__tag">API REST</div>
+              <div class="stack-card__name">Django REST Framework</div>
+              <p class="stack-card__desc">Serialização, validação de <code>metric</code> e <code>hours</code>, e padronização de erros JSON.</p>
+            </div>
+
+            <div class="stack-card">
+              <div class="stack-card__tag">Documentação</div>
+              <div class="stack-card__name">drf-spectacular</div>
+              <p class="stack-card__desc">Gera automaticamente <code>/api/docs</code> (Swagger), <code>/api/redoc</code> e <code>/api/schema</code>.</p>
+            </div>
+
+            <div class="stack-card">
+              <div class="stack-card__tag">Integração</div>
+              <div class="stack-card__name">django-cors-headers</div>
+              <p class="stack-card__desc">Libera requisições cross-origin para que interfaces web e dashboards consumam a API.</p>
+            </div>
+
+            <div class="stack-card">
+              <div class="stack-card__tag">Persistência</div>
+              <div class="stack-card__name">SQLite</div>
+              <p class="stack-card__desc">Banco relacional local sem instalação extra, com PKs, FK em cascata e índice de unicidade.</p>
+            </div>
+          </div>
+
+          <!-- Bloco de Terminal / API Explorer -->
+          <div class="api-terminal reveal" aria-label="Explorador de respostas JSON da API">
+            <div class="api-terminal__header">
+              <div class="api-tabs" role="tablist" aria-label="Exemplos de endpoints">
+                <button type="button" class="api-tab is-active" data-endpoint="series" role="tab" aria-selected="true">Série (Nível)</button>
+                <button type="button" class="api-tab" data-endpoint="summary" role="tab" aria-selected="false">Summary</button>
+                <button type="button" class="api-tab" data-endpoint="stations" role="tab" aria-selected="false">Estações</button>
+                <button type="button" class="api-tab" data-endpoint="error" role="tab" aria-selected="false">Erro 400</button>
+              </div>
+
+              <button type="button" class="copy-btn" id="copyJsonBtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>Copiar JSON</span>
+              </button>
+            </div>
+
+            <div class="api-terminal__req">
+              <span class="http-method http-method--get" id="apiMethod">GET</span>
+              <code id="apiUrl">/api/stations/EST-01/series?metric=level&amp;hours=3</code>
+            </div>
+
+            <pre class="api-terminal__body"><code id="apiResponseCode"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         COMO FUNCIONA (PASSO A PASSO)
+         ====================================================================== -->
+    <section class="section section--light" id="como-funciona">
+      <div class="container">
+        <header class="section-header reveal">
+          <span class="section-eyebrow">Fluxo de Execução</span>
+          <h2 class="section-title">Do CSV sintético ao consumo em 4 etapas</h2>
+          <p class="section-subtitle">
+            Ambiente leve e reproduzível: com Python 3.10+ e Git, você sobe a API localmente em poucos comandos.
+          </p>
+        </header>
+
+        <div class="steps-grid">
+          <article class="step-card reveal">
+            <div class="step-card__num">01</div>
+            <h3>Ambiente &amp; Migrations</h3>
+            <p>Crie o ambiente virtual (<code>.venv</code>), instale <code>requirements.txt</code> e execute <code>python manage.py migrate</code> para criar as tabelas no SQLite.</p>
+          </article>
+
+          <article class="step-card reveal">
+            <div class="step-card__num">02</div>
+            <h3>Geração do Seed</h3>
+            <p>Rode <code>python scripts/generate_seed.py</code> para gerar <code>stations.csv</code> e <code>observations.csv</code> com fórmulas determinísticas em UTC.</p>
+          </article>
+
+          <article class="step-card reveal">
+            <div class="step-card__num">03</div>
+            <h3>Importação Idempotente</h3>
+            <p>Execute <code>python manage.py import_observations</code> para gravar 3 estações e 438 observações novas sem risco de duplicidade.</p>
+          </article>
+
+          <article class="step-card reveal">
+            <div class="step-card__num">04</div>
+            <h3>Consumo &amp; Testes</h3>
+            <p>Inicie <code>python manage.py runserver</code> e teste as rotas diretamente pelo Swagger em <code>/api/docs</code> ou integre com seu frontend.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         EQUIPE & CTA FINAL
+         ====================================================================== -->
+    <section class="section section--subtle" id="equipe">
+      <div class="container">
+        <header class="section-header reveal">
+          <span class="section-eyebrow">Equipe • IFB</span>
+          <h2 class="section-title">Quem desenvolveu o projeto</h2>
+          <p class="section-subtitle">
+            Grupo de três integrantes responsável pela modelagem de dados, migração para Django/DRF, geração de seed e documentação OpenAPI.
+          </p>
+        </header>
+
+        <div class="team-grid">
+          <article class="team-card reveal">
+            <div class="team-avatar" aria-hidden="true">AB</div>
+            <h3>Ana Beatriz Lima Araújo</h3>
+            <p class="team-card__role">Desenvolvimento Backend &amp; API</p>
+            <a href="https://github.com/Ana-Beatriz-L" target="_blank" rel="noopener noreferrer" class="team-card__link">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
+              github.com/Ana-Beatriz-L
+            </a>
+          </article>
+
+          <article class="team-card reveal">
+            <div class="team-avatar" aria-hidden="true">NG</div>
+            <h3>Nathalia Gonçalves Silva</h3>
+            <p class="team-card__role">Modelagem de Dados &amp; Backend</p>
+            <a href="https://github.com/nathi-gs" target="_blank" rel="noopener noreferrer" class="team-card__link">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
+              github.com/nathi-gs
+            </a>
+          </article>
+
+          <article class="team-card reveal">
+            <div class="team-avatar" aria-hidden="true">CG</div>
+            <h3>Carlos Gonçalves de Abreu Neto</h3>
+            <p class="team-card__role">Seed, Testes &amp; Documentação</p>
+            <a href="https://github.com/nadgc-CGDAN" target="_blank" rel="noopener noreferrer" class="team-card__link">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
+              github.com/nadgc-CGDAN
+            </a>
+          </article>
+        </div>
+
+        <div class="cta-banner reveal">
+          <h2>Pronto para explorar a API de Monitoramento Hidrológico?</h2>
+          <p>
+            Consulte a documentação interativa via Swagger/Redoc ou acesse o código-fonte completo no GitHub do Projeto Integrador.
+          </p>
+          <div class="cta-banner__actions">
+            <a href="http://127.0.0.1:8000/api/docs" target="_blank" rel="noopener noreferrer" class="btn btn--primary" data-api-route="/api/docs" data-api-label="Swagger UI (/api/docs)">
+              Abrir Swagger (/api/docs)
+            </a>
+            <a href="http://127.0.0.1:8000/api/redoc" target="_blank" rel="noopener noreferrer" class="btn btn--secondary" data-api-route="/api/redoc" data-api-label="Documentação Redoc (/api/redoc)">
+              Ver Documentação Redoc
+            </a>
+            <a href="https://github.com/Ana-Beatriz-L/Projeto-Integrador---IFB" target="_blank" rel="noopener noreferrer" class="btn btn--secondary">
+              Ver Repositório no GitHub
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================================
+       FOOTER
+       ======================================================================== -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__grid">
+        <div>
+          <a href="#inicio" class="brand">
+            <span class="brand__icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            </span>
+            <span>HidroAPI • COGMO</span>
+          </a>
+          <p class="footer__desc">
+            API de Monitoramento Hidrológico desenvolvida em Python + Django para o Desafio COGMO Technology (Projeto Integrador • IFB). Todos os dados são simulados (<code>simulated: true</code>).
+          </p>
+        </div>
+
+        <div>
+          <h4 class="footer__title">Documentação da API</h4>
+          <ul class="footer__links">
+            <li><a href="http://127.0.0.1:8000/api/docs" target="_blank" rel="noopener noreferrer" data-api-route="/api/docs" data-api-label="Swagger UI (/api/docs)">Swagger UI (/api/docs)</a></li>
+            <li><a href="http://127.0.0.1:8000/api/redoc" target="_blank" rel="noopener noreferrer" data-api-route="/api/redoc" data-api-label="Documentação Redoc (/api/redoc)">Redoc (/api/redoc)</a></li>
+            <li><a href="http://127.0.0.1:8000/api/schema" target="_blank" rel="noopener noreferrer" data-api-route="/api/schema" data-api-label="Schema OpenAPI (/api/schema)">Schema OpenAPI (/api/schema)</a></li>
+            <li><a href="http://127.0.0.1:8000/admin/" target="_blank" rel="noopener noreferrer" data-api-route="/admin/" data-api-label="Painel Django Admin (/admin/)">Django Admin (/admin/)</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="footer__title">Arquivos &amp; Navegação</h4>
+          <ul class="footer__links">
+            <li><a href="#sobre">Sobre &amp; Regras do Projeto</a></li>
+            <li><a href="#funcionalidades">Funcionalidades</a></li>
+            <li><a href="#arquitetura">Arquitetura e Stack</a></li>
+            <li><a href="https://github.com/Ana-Beatriz-L/Projeto-Integrador---IFB" target="_blank" rel="noopener noreferrer">Repositório GitHub (Projeto Integrador IFB)</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer__bottom">
+        <span>© <span id="currentYear">2026</span> API de Monitoramento Hidrológico • Desafio COGMO Technology / IFB.</span>
+        <span>Python 3 • Django • DRF • drf-spectacular • SQLite</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ========================================================================
+       MODAL INTERATIVO DE DOCUMENTAÇÃO DA API (SWAGGER / REDOC / LOCALHOST)
+       ======================================================================== -->
+  <div class="api-modal-backdrop" id="apiModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="apiModalTitle">
+    <div class="api-modal">
+      <div class="api-modal__header">
+        <h3 class="api-modal__title" id="apiModalTitle">Acessar Documentação da API</h3>
+        <button class="api-modal__close" id="apiModalClose" type="button" aria-label="Fechar modal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="api-modal__body">
+        <p class="api-modal__notice">
+          Este link aponta para o servidor backend Django (<code>drf-spectacular</code>). Certifique-se de que o servidor está rodando na sua máquina ou informe abaixo a URL onde a API está hospedada.
+        </p>
+
+        <div class="api-modal__field">
+          <label for="apiBaseUrlInput">URL Base da API (editável)</label>
+          <div class="api-modal__input-row">
+            <input type="url" id="apiBaseUrlInput" class="api-modal__input" value="http://127.0.0.1:8000" placeholder="http://127.0.0.1:8000">
+            <button type="button" class="copy-btn" id="copyFullUrlBtn">Copiar URL</button>
+          </div>
+        </div>
+
+        <div class="api-modal__field">
+          <label>Comando para iniciar o servidor local</label>
+          <div class="api-modal__cmd">
+            <code>python manage.py runserver</code>
+            <button type="button" class="copy-btn" id="copyRunserverBtn">Copiar</button>
+          </div>
+        </div>
+
+        <div class="api-modal__field">
+          <label>Resumo Rápido dos Endpoints (GET)</label>
+          <div class="api-modal__routes">
+            <div class="api-route-item">
+              <code>GET /api/stations</code>
+              <span>Lista EST-01, EST-02, EST-03</span>
+            </div>
+            <div class="api-route-item">
+              <code>GET /api/stations/{id}/summary</code>
+              <span>Última leitura de nível e chuva</span>
+            </div>
+            <div class="api-route-item">
+              <code>GET /api/stations/{id}/series?metric=level&amp;hours=24</code>
+              <span>Histórico de nível (m)</span>
+            </div>
+            <div class="api-route-item">
+              <code>GET /api/stations/{id}/series?metric=rain&amp;hours=24</code>
+              <span>Histórico de chuva (mm/h)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="api-modal__footer">
+        <button type="button" class="btn btn--secondary btn--sm" id="apiModalGoTerminal">Ver Exemplos JSON na Página</button>
+        <a href="http://127.0.0.1:8000/api/docs" target="_blank" rel="noopener noreferrer" class="btn btn--primary btn--sm" id="apiModalOpenLink">
+          Abrir em Nova Aba
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       JAVASCRIPT PURO (VANILLA JS)
+       ======================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ----------------------------------------------------------------------
+         CONFIGURAÇÃO RÁPIDA: URL base da API Django + Modal de Documentação
+         ---------------------------------------------------------------------- */
+      const DEFAULT_API_BASE = 'http://127.0.0.1:8000';
+      let apiBaseUrl = DEFAULT_API_BASE;
+      try {
+        const savedBase = localStorage.getItem('hidroapi_base_url');
+        if (savedBase) apiBaseUrl = savedBase;
+      } catch (_) { /* Ignora erro de storage em ambientes restritos */ }
+
+      const apiModalBackdrop = document.getElementById('apiModalBackdrop');
+      const apiModalTitle = document.getElementById('apiModalTitle');
+      const apiModalClose = document.getElementById('apiModalClose');
+      const apiBaseUrlInput = document.getElementById('apiBaseUrlInput');
+      const apiModalOpenLink = document.getElementById('apiModalOpenLink');
+      const apiModalGoTerminal = document.getElementById('apiModalGoTerminal');
+      const copyFullUrlBtn = document.getElementById('copyFullUrlBtn');
+      const copyRunserverBtn = document.getElementById('copyRunserverBtn');
+
+      let activeRoute = '/api/docs';
+
+      function normalizeBaseUrl(url) {
+        return (url || DEFAULT_API_BASE).trim().replace(/\/+$/, '');
+      }
+
+      function syncAllApiLinks() {
+        const cleanBase = normalizeBaseUrl(apiBaseUrl);
+        document.querySelectorAll('[data-api-route]').forEach((el) => {
+          const route = el.getAttribute('data-api-route') || '/api/docs';
+          el.setAttribute('href', `${cleanBase}${route}`);
+        });
+        if (apiModalOpenLink) {
+          apiModalOpenLink.setAttribute('href', `${cleanBase}${activeRoute}`);
+        }
+      }
+
+      function copyTextToClipboard(text, btn, defaultLabel) {
+        const tempTextarea = document.createElement('textarea');
+        tempTextarea.value = text;
+        tempTextarea.style.position = 'fixed';
+        tempTextarea.style.opacity = '0';
+        document.body.appendChild(tempTextarea);
+        tempTextarea.select();
+        try {
+          document.execCommand('copy');
+          if (btn) {
+            btn.textContent = 'Copiado!';
+            setTimeout(() => { btn.textContent = defaultLabel; }, 1800);
+          }
+        } catch (_) {
+          /* Fallback silencioso */
+        } finally {
+          document.body.removeChild(tempTextarea);
+        }
+      }
+
+      function openApiModal(route, label) {
+        activeRoute = route || '/api/docs';
+        if (apiModalTitle) apiModalTitle.textContent = label || 'Acessar Documentação da API';
+        if (apiBaseUrlInput) apiBaseUrlInput.value = normalizeBaseUrl(apiBaseUrl);
+        syncAllApiLinks();
+        if (apiModalBackdrop) apiModalBackdrop.classList.add('is-open');
+      }
+
+      function closeApiModal() {
+        if (apiModalBackdrop) apiModalBackdrop.classList.remove('is-open');
+      }
+
+      syncAllApiLinks();
+
+      document.querySelectorAll('[data-api-route]').forEach((el) => {
+        el.addEventListener('click', (e) => {
+          e.preventDefault();
+          const route = el.getAttribute('data-api-route');
+          const label = el.getAttribute('data-api-label');
+          openApiModal(route, label);
+        });
+      });
+
+      if (apiBaseUrlInput) {
+        apiBaseUrlInput.addEventListener('input', () => {
+          apiBaseUrl = normalizeBaseUrl(apiBaseUrlInput.value);
+          try {
+            localStorage.setItem('hidroapi_base_url', apiBaseUrl);
+          } catch (_) {}
+          syncAllApiLinks();
+        });
+      }
+
+      if (apiModalClose) apiModalClose.addEventListener('click', closeApiModal);
+
+      if (apiModalBackdrop) {
+        apiModalBackdrop.addEventListener('click', (e) => {
+          if (e.target === apiModalBackdrop) closeApiModal();
+        });
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeApiModal();
+      });
+
+      if (apiModalGoTerminal) {
+        apiModalGoTerminal.addEventListener('click', () => {
+          closeApiModal();
+          const apiSection = document.getElementById('api');
+          if (apiSection) apiSection.scrollIntoView({ behavior: 'smooth' });
+        });
+      }
+
+      if (copyFullUrlBtn) {
+        copyFullUrlBtn.addEventListener('click', () => {
+          const fullUrl = `${normalizeBaseUrl(apiBaseUrl)}${activeRoute}`;
+          copyTextToClipboard(fullUrl, copyFullUrlBtn, 'Copiar URL');
+        });
+      }
+
+      if (copyRunserverBtn) {
+        copyRunserverBtn.addEventListener('click', () => {
+          copyTextToClipboard('python manage.py runserver', copyRunserverBtn, 'Copiar');
+        });
+      }
+
+      /* Ano atual no rodapé */
+      const yearEl = document.getElementById('currentYear');
+      if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+      /* ----------------------------------------------------------------------
+         1. NAVBAR SCROLL & MENU MOBILE
+         ---------------------------------------------------------------------- */
+      const navbar = document.getElementById('navbar');
+      const menuToggle = document.getElementById('menuToggle');
+      const mobileDrawer = document.getElementById('mobileDrawer');
+
+      window.addEventListener('scroll', () => {
+        if (navbar) {
+          navbar.classList.toggle('is-scrolled', window.scrollY > 20);
+        }
+      }, { passive: true });
+
+      if (menuToggle && mobileDrawer) {
+        menuToggle.addEventListener('click', () => {
+          const isOpen = mobileDrawer.classList.toggle('is-open');
+          menuToggle.setAttribute('aria-expanded', String(isOpen));
+        });
+
+        mobileDrawer.querySelectorAll('a').forEach((link) => {
+          link.addEventListener('click', () => {
+            mobileDrawer.classList.remove('is-open');
+            menuToggle.setAttribute('aria-expanded', 'false');
+          });
+        });
+      }
+
+      /* ----------------------------------------------------------------------
+         2. MOCKUP INTERATIVO DO DASHBOARD (HERO) - EST-01, EST-02 e EST-03
+         ---------------------------------------------------------------------- */
+      const stationData = {
+        'EST-01': {
+          title: 'Série de Nível • EST-01 (Últimas 24h)',
+          endpoint: 'GET /api/stations/EST-01/series?metric=level&hours=24',
+          level: '1.13',
+          levelTrend: 'metric: level (UTC)',
+          rain: '2.40',
+          rainTrend: 'metric: rain (UTC)',
+          hours: '24',
+          points: '25 pontos (1 a 72h)',
+          line: 'M0,85 C40,75 70,60 110,64 C150,68 180,42 220,38 C260,34 300,52 340,40 C375,30 400,26 420,28',
+          dotX: 340,
+          dotY: 40
+        },
+        'EST-02': {
+          title: 'Série de Nível • EST-02 (Últimas 24h)',
+          endpoint: 'GET /api/stations/EST-02/series?metric=level&hours=24',
+          level: '2.08',
+          levelTrend: 'metric: level (UTC)',
+          rain: '0.60',
+          rainTrend: 'metric: rain (UTC)',
+          hours: '24',
+          points: '25 pontos (1 a 72h)',
+          line: 'M0,92 C45,86 85,72 130,58 C175,44 215,50 260,34 C305,22 355,28 420,18',
+          dotX: 260,
+          dotY: 34
+        },
+        'EST-03': {
+          title: 'Série de Nível • EST-03 (Últimas 24h)',
+          endpoint: 'GET /api/stations/EST-03/series?metric=level&hours=24',
+          level: '1.64',
+          levelTrend: 'metric: level (UTC)',
+          rain: '4.80',
+          rainTrend: 'metric: rain (UTC)',
+          hours: '24',
+          points: '25 pontos (1 a 72h)',
+          line: 'M0,45 C45,52 90,62 140,56 C190,50 230,74 280,78 C330,82 375,66 420,70',
+          dotX: 280,
+          dotY: 78
+        }
+      };
+
+      const stationButtons = document.querySelectorAll('.station-pill');
+      const kpiLevel = document.getElementById('kpiLevel');
+      const kpiLevelTrend = document.getElementById('kpiLevelTrend');
+      const kpiRain = document.getElementById('kpiRain');
+      const kpiRainTrend = document.getElementById('kpiRainTrend');
+      const kpiHours = document.getElementById('kpiHours');
+      const kpiPoints = document.getElementById('kpiPoints');
+      const chartTitle = document.getElementById('chartTitle');
+      const mockupEndpoint = document.getElementById('mockupEndpoint');
+      const chartLine = document.getElementById('chartLine');
+      const chartArea = document.getElementById('chartArea');
+      const chartDot = document.getElementById('chartDot');
+
+      stationButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.station;
+          const data = stationData[key];
+          if (!data) return;
+
+          stationButtons.forEach((b) => {
+            b.classList.remove('is-active');
+            b.setAttribute('aria-selected', 'false');
+          });
+          btn.classList.add('is-active');
+          btn.setAttribute('aria-selected', 'true');
+
+          kpiLevel.textContent = data.level;
+          kpiLevelTrend.textContent = data.levelTrend;
+          kpiRain.textContent = data.rain;
+          kpiRainTrend.textContent = data.rainTrend;
+          kpiHours.textContent = data.hours;
+          kpiPoints.textContent = data.points;
+          chartTitle.textContent = data.title;
+          mockupEndpoint.textContent = data.endpoint;
+
+          chartLine.setAttribute('d', data.line);
+          chartArea.setAttribute('d', `${data.line} L420,120 L0,120 Z`);
+          chartDot.setAttribute('cx', data.dotX);
+          chartDot.setAttribute('cy', data.dotY);
+        });
+      });
+
+      /* ----------------------------------------------------------------------
+         3. ABAS INTERATIVAS DO TERMINAL DE API + COPIAR JSON (CONTRATO REAL)
+         ---------------------------------------------------------------------- */
+      const apiExamples = {
+        series: {
+          method: 'GET',
+          url: '/api/stations/EST-01/series?metric=level&hours=3',
+          json: {
+            simulated: true,
+            disclaimer: 'Dados simulados para fins didáticos. Não representam rios reais nem devem embasar alertas ou decisões.',
+            station_id: 'EST-01',
+            metric: 'level',
+            unit: 'm',
+            hours: 3,
+            from: '2026-11-02T19:00:00Z',
+            to: '2026-11-02T22:00:00Z',
+            count: 4,
+            data: [
+              { observed_at: '2026-11-02T19:00:00Z', value: 1.13 },
+              { observed_at: '2026-11-02T20:00:00Z', value: 1.13 },
+              { observed_at: '2026-11-02T21:00:00Z', value: 1.15 },
+              { observed_at: '2026-11-02T22:00:00Z', value: 1.18 }
+            ]
+          }
+        },
+        summary: {
+          method: 'GET',
+          url: '/api/stations/EST-01/summary',
+          json: {
+            simulated: true,
+            station: {
+              id: 'EST-01',
+              name: 'Estação Ponte Norte',
+              river: 'Rio Simulado A',
+              municipality: 'Brasília'
+            },
+            latest: {
+              level: { observed_at: '2026-11-02T22:00:00Z', value: 1.18, unit: 'm' },
+              rain: { observed_at: '2026-11-02T22:00:00Z', value: 2.4, unit: 'mm/h' }
+            }
+          }
+        },
+        stations: {
+          method: 'GET',
+          url: '/api/stations',
+          json: {
+            simulated: true,
+            count: 3,
+            data: [
+              { id: 'EST-01', name: 'Estação Ponte Norte', river: 'Rio Simulado A', municipality: 'Brasília' },
+              { id: 'EST-02', name: 'Estação Barragem Sul', river: 'Rio Simulado B', municipality: 'Taguatinga' },
+              { id: 'EST-03', name: 'Estação Vale Verde', river: 'Rio Simulado C', municipality: 'Planaltina' }
+            ]
+          }
+        },
+        error: {
+          method: 'GET',
+          url: '/api/stations/EST-01/series?metric=temp',
+          json: {
+            simulated: true,
+            error: 'invalid_metric',
+            message: "O parâmetro 'metric' é obrigatório e deve ser 'level' ou 'rain'."
+          }
+        }
+      };
+
+      const apiTabs = document.querySelectorAll('.api-tab');
+      const apiMethodEl = document.getElementById('apiMethod');
+      const apiUrlEl = document.getElementById('apiUrl');
+      const apiResponseCode = document.getElementById('apiResponseCode');
+      const copyJsonBtn = document.getElementById('copyJsonBtn');
+
+      let currentRawJson = '';
+
+      function highlightJson(obj) {
+        const raw = JSON.stringify(obj, null, 2);
+        currentRawJson = raw;
+        return raw.replace(
+          /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)/g,
+          (match) => {
+            let cls = 'json-num';
+            if (/^"/.test(match)) {
+              cls = /:$/.test(match) ? 'json-key' : 'json-str';
+            } else if (/true|false|null/.test(match)) {
+              cls = 'json-bool';
+            }
+            return `<span class="${cls}">${match}</span>`;
+          }
+        );
+      }
+
+      function renderEndpoint(key) {
+        const ex = apiExamples[key];
+        if (!ex || !apiMethodEl || !apiUrlEl || !apiResponseCode) return;
+        apiMethodEl.textContent = ex.method;
+        apiMethodEl.className = `http-method ${ex.method === 'POST' ? 'http-method--post' : 'http-method--get'}`;
+        apiUrlEl.textContent = ex.url;
+        apiResponseCode.innerHTML = highlightJson(ex.json);
+      }
+
+      renderEndpoint('series');
+
+      apiTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          apiTabs.forEach((t) => {
+            t.classList.remove('is-active');
+            t.setAttribute('aria-selected', 'false');
+          });
+          tab.classList.add('is-active');
+          tab.setAttribute('aria-selected', 'true');
+          renderEndpoint(tab.dataset.endpoint);
+        });
+      });
+
+      if (copyJsonBtn) {
+        copyJsonBtn.addEventListener('click', () => {
+          const tempTextarea = document.createElement('textarea');
+          tempTextarea.value = currentRawJson;
+          tempTextarea.style.position = 'fixed';
+          tempTextarea.style.opacity = '0';
+          document.body.appendChild(tempTextarea);
+          tempTextarea.select();
+          try {
+            document.execCommand('copy');
+            const label = copyJsonBtn.querySelector('span');
+            if (label) {
+              label.textContent = 'Copiado!';
+              setTimeout(() => { label.textContent = 'Copiar JSON'; }, 1800);
+            }
+          } catch (_) {
+            /* Fallback silencioso caso a cópia seja bloqueada */
+          } finally {
+            document.body.removeChild(tempTextarea);
+          }
+        });
+      }
+
+      /* ----------------------------------------------------------------------
+         4. ANIMAÇÕES DE ENTRADA & CONTADORES (INTERSECTION OBSERVER)
+         ---------------------------------------------------------------------- */
+      const revealEls = document.querySelectorAll('.reveal');
+      const counterEls = document.querySelectorAll('.counter');
+
+      function animateCounter(el) {
+        const target = parseInt(el.dataset.target, 10);
+        const duration = 1200;
+        const startTime = performance.now();
+
+        function step(now) {
+          const progress = Math.min((now - startTime) / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          el.textContent = Math.floor(eased * target);
+          if (progress < 1) {
+            requestAnimationFrame(step);
+          } else {
+            el.textContent = target;
+          }
+        }
+        requestAnimationFrame(step);
+      }
+
+      if ('IntersectionObserver' in window) {
+        const revealObserver = new IntersectionObserver((entries, obs) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              obs.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.14 });
+
+        revealEls.forEach((el) => revealObserver.observe(el));
+
+        const counterObserver = new IntersectionObserver((entries, obs) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              animateCounter(entry.target);
+              obs.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.4 });
+
+        counterEls.forEach((el) => counterObserver.observe(el));
+      } else {
+        revealEls.forEach((el) => el.classList.add('is-visible'));
+        counterEls.forEach((el) => { el.textContent = el.dataset.target; });
+      }
+    })();
+  </script>
+</body>
+</html>
