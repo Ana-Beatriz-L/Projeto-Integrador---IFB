@@ -1,0 +1,2772 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>COGMO | Monitoramento Hidrológico</title>
+
+  <!-- Fonte Inter para leitura técnica e tabular-nums -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+  <!-- =========================================================================
+       SEÇÃO CSS (Equivalente a css/style.css)
+       CSS3 puro com variáveis :root, Flexbox, CSS Grid e design responsivo
+  ========================================================================== -->
+  <style>
+    :root {
+      /* Paleta sóbria técnica/ambiental */
+      --bg-app: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-sidebar: #0f172a;
+      --bg-sidebar-hover: #1e293b;
+      --bg-sidebar-active: rgba(14, 165, 233, 0.16);
+
+      /* Texto e contraste */
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --text-inverse: #f8fafc;
+      --text-sidebar: #cbd5e1;
+
+      /* Cores de domínio hidrológico */
+      --color-level: #0284c7;       /* Azul hidro - Nível (m) */
+      --color-level-soft: #e0f2fe;
+      --color-rain: #4f46e5;        /* Índigo - Chuva (mm/h) */
+      --color-rain-soft: #e0e7ff;
+
+      /* Estados semânticos */
+      --color-success: #059669;
+      --color-success-bg: #ecfdf5;
+      --color-warning: #b45309;
+      --color-warning-bg: #fffbeb;
+      --color-warning-border: #fde68a;
+      --color-danger: #dc2626;
+      --color-danger-bg: #fef2f2;
+      --color-danger-border: #fecaca;
+
+      /* Bordas, raios e sombras */
+      --border-color: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --shadow-lg: 0 16px 32px rgba(15, 23, 42, 0.14);
+
+      /* Layout */
+      --sidebar-width: 260px;
+      --topbar-height: 64px;
+      --transition-fast: 0.18s ease;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==================== LAYOUT PRINCIPAL ==================== */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-width);
+      background-color: var(--bg-sidebar);
+      color: var(--text-sidebar);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      z-index: 40;
+      transition: transform 0.25s ease;
+    }
+
+    .sidebar-header {
+      height: var(--topbar-height);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text-inverse);
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+
+    .brand-subtitle {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      display: block;
+      font-weight: 500;
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      padding: 20px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #64748b;
+      padding: 0 12px 6px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      border: none;
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--text-sidebar);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--transition-fast), color var(--transition-fast);
+    }
+
+    .nav-btn:hover {
+      background-color: var(--bg-sidebar-hover);
+      color: var(--text-inverse);
+    }
+
+    .nav-btn.active {
+      background-color: var(--bg-sidebar-active);
+      color: #38bdf8;
+      font-weight: 600;
+    }
+
+    .nav-btn svg {
+      width: 19px;
+      height: 19px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-footer {
+      padding: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.78rem;
+      color: #94a3b8;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .api-config-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .api-config-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+    }
+
+    .api-url-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.75rem;
+      color: #e2e8f0;
+      word-break: break-all;
+    }
+
+    .demo-switch-btn {
+      margin-top: 4px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(14, 165, 233, 0.12);
+      color: #7dd3fc;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color var(--transition-fast);
+    }
+
+    .demo-switch-btn:hover {
+      background: rgba(14, 165, 233, 0.24);
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 35;
+    }
+
+    /* Área Principal */
+    .main-area {
+      flex: 1;
+      margin-left: var(--sidebar-width);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    /* Cabeçalho Superior */
+    .topbar {
+      height: var(--topbar-height);
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .menu-toggle-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .page-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .status-pill.online {
+      background: var(--color-success-bg);
+      border-color: #a7f3d0;
+      color: var(--color-success);
+    }
+
+    .status-pill.online .status-dot {
+      background: var(--color-success);
+    }
+
+    .status-pill.demo {
+      background: var(--color-level-soft);
+      border-color: #bae6fd;
+      color: var(--color-level);
+    }
+
+    .status-pill.demo .status-dot {
+      background: var(--color-level);
+    }
+
+    .status-pill.offline {
+      background: var(--color-danger-bg);
+      border-color: var(--color-danger-border);
+      color: var(--color-danger);
+    }
+
+    .status-pill.offline .status-dot {
+      background: var(--color-danger);
+    }
+
+    /* Conteúdo */
+    .content-wrapper {
+      padding: 24px 28px 40px;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    /* Banner de Aviso de Simulação (Obrigatório pelo contrato) */
+    .disclaimer-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 16px;
+      background-color: var(--color-warning-bg);
+      border: 1px solid var(--color-warning-border);
+      border-radius: var(--radius-md);
+      color: var(--color-warning);
+      font-size: 0.84rem;
+    }
+
+    .disclaimer-banner svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .disclaimer-badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: rgba(180, 83, 9, 0.14);
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-right: 6px;
+    }
+
+    /* Alerta Global de Erro */
+    .alert-box {
+      display: none;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 18px;
+      background-color: var(--color-danger-bg);
+      border: 1px solid var(--color-danger-border);
+      border-radius: var(--radius-md);
+      color: #991b1b;
+      font-size: 0.88rem;
+    }
+
+    .alert-box.visible {
+      display: flex;
+    }
+
+    .alert-content {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .alert-title {
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .alert-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    /* Views SPA */
+    .view-section {
+      display: none;
+      flex-direction: column;
+      gap: 22px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .view-section.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==================== COMPONENTES REUTILIZÁVEIS ==================== */
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-subtitle {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Botões */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 15px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--color-level);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: #0369a1;
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-surface);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--bg-subtle);
+    }
+
+    .btn-danger-outline {
+      background-color: #ffffff;
+      border-color: var(--color-danger-border);
+      color: var(--color-danger);
+    }
+
+    .btn-danger-outline:hover:not(:disabled) {
+      background-color: var(--color-danger-bg);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.8rem;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .badge-slate {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #e2e8f0;
+    }
+
+    .badge-level {
+      background: var(--color-level-soft);
+      color: var(--color-level);
+    }
+
+    .badge-rain {
+      background: var(--color-rain-soft);
+      color: var(--color-rain);
+    }
+
+    /* Formulários / Filtros */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 14px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 150px;
+    }
+
+    .form-group.grow {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .form-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .form-control {
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.88rem;
+      transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--color-level);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+    }
+
+    .hours-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .preset-btn {
+      height: 38px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .preset-btn:hover {
+      border-color: var(--color-level);
+      color: var(--color-level);
+    }
+
+    .preset-btn.active {
+      background: var(--color-level);
+      border-color: var(--color-level);
+      color: #ffffff;
+    }
+
+    /* ==================== KPI GRID ==================== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kpi-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .kpi-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-app);
+      color: var(--text-secondary);
+    }
+
+    .kpi-icon.level {
+      background: var(--color-level-soft);
+      color: var(--color-level);
+    }
+
+    .kpi-icon.rain {
+      background: var(--color-rain-soft);
+      color: var(--color-rain);
+    }
+
+    .kpi-value {
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .kpi-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* ==================== GRÁFICOS ==================== */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    .chart-container {
+      position: relative;
+      height: 300px;
+      width: 100%;
+    }
+
+    .chart-empty {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--bg-subtle);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .chart-empty.visible {
+      display: flex;
+    }
+
+    /* ==================== CARDS DE ESTAÇÕES ==================== */
+    .stations-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 18px;
+    }
+
+    .station-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .station-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+      border-color: #bae6fd;
+    }
+
+    .station-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .station-name {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .station-meta-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .station-readings {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .reading-mini {
+      background: var(--bg-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .reading-mini-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .reading-mini-val {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .reading-mini-val.level { color: var(--color-level); }
+    .reading-mini-val.rain { color: var(--color-rain); }
+
+    .reading-mini-time {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    /* ==================== TABELA ==================== */
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.87rem;
+      text-align: left;
+    }
+
+    thead {
+      background-color: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    th {
+      padding: 12px 16px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-color);
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background-color: #f8fafc;
+    }
+
+    .pagination-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 16px;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    .pagination-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ==================== ESTADOS (LOADING / VAZIO) ==================== */
+    .loading-overlay {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 28px;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+
+    .loading-overlay.visible {
+      display: flex;
+    }
+
+    .spinner {
+      width: 22px;
+      height: 22px;
+      border: 3px solid var(--border-strong);
+      border-top-color: var(--color-level);
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .empty-state-title {
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    /* ==================== MODAL DE DETALHES ==================== */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      z-index: 60;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      backdrop-filter: blur(2px);
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      background: var(--bg-surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      width: 100%;
+      max-width: 880px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: modalSlide 0.2s ease;
+    }
+
+    @keyframes modalSlide {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-close-btn:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .modal-body {
+      padding: 22px 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .modal-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .modal-chart-wrap {
+      height: 240px;
+      position: relative;
+      width: 100%;
+    }
+
+    /* Info Note (API Read-Only) */
+    .info-note {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: var(--radius-md);
+      color: #0369a1;
+      font-size: 0.82rem;
+    }
+
+    /* ==================== RESPONSIVIDADE ==================== */
+    @media (max-width: 1120px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .sidebar {
+        transform: translateX(-100%);
+      }
+      .sidebar.open {
+        transform: translateX(0);
+      }
+      .sidebar-backdrop.open {
+        display: block;
+      }
+      .main-area {
+        margin-left: 0;
+      }
+      .menu-toggle-btn {
+        display: inline-flex;
+      }
+      .topbar {
+        padding: 0 16px;
+      }
+      .content-wrapper {
+        padding: 18px 16px 32px;
+      }
+      .modal-summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .status-text {
+        display: none;
+      }
+      .form-group {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Backdrop mobile -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Barra Lateral (Sidebar) -->
+    <aside id="sidebar" class="sidebar" aria-label="Navegação principal">
+      <div class="sidebar-header">
+        <a href="#dashboard" class="brand" data-nav="dashboard">
+          <span class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+            </svg>
+          </span>
+          <span>
+            <span class="brand-title">COGMO Hidro</span>
+            <span class="brand-subtitle">Monitoramento Ambiental</span>
+          </span>
+        </a>
+      </div>
+
+      <nav class="sidebar-nav">
+        <span class="nav-label">Monitoramento</span>
+        <button type="button" class="nav-btn active" data-view="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="9"></rect>
+            <rect x="14" y="3" width="7" height="5"></rect>
+            <rect x="14" y="12" width="7" height="9"></rect>
+            <rect x="3" y="16" width="7" height="5"></rect>
+          </svg>
+          <span>Dashboard Geral</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-view="stations">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+          <span>Estações</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-view="observations">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="8" y1="6" x2="21" y2="6"></line>
+            <line x1="8" y1="12" x2="21" y2="12"></line>
+            <line x1="8" y1="18" x2="21" y2="18"></line>
+            <line x1="3" y1="6" x2="3.01" y2="6"></line>
+            <line x1="3" y1="12" x2="3.01" y2="12"></line>
+            <line x1="3" y1="18" x2="3.01" y2="18"></line>
+          </svg>
+          <span>Observações</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="api-config-box">
+          <span class="api-config-label">Endpoint Base (API)</span>
+          <span id="sidebarApiUrl" class="api-url-text">http://127.0.0.1:8000</span>
+          <button type="button" id="toggleDemoModeBtn" class="demo-switch-btn">
+            Usar Seed Local (Demo)
+          </button>
+        </div>
+        <span>Contrato: GET /api/stations</span>
+      </div>
+    </aside>
+
+    <!-- Área Principal -->
+    <div class="main-area">
+      <!-- Topbar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="menuToggleBtn" class="menu-toggle-btn" aria-label="Abrir menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <h1 id="pageTitle" class="page-title">Dashboard Geral</h1>
+        </div>
+
+        <div class="topbar-right">
+          <div id="apiStatusPill" class="status-pill" title="Status da conexão com a API">
+            <span class="status-dot"></span>
+            <span id="apiStatusText" class="status-text">Conectando...</span>
+          </div>
+          <button type="button" id="globalRefreshBtn" class="btn btn-secondary btn-sm">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+            <span>Atualizar</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Conteúdo Principal -->
+      <main class="content-wrapper">
+        <!-- Banner de Aviso de Simulação (exibido em conformidade com o contrato) -->
+        <div class="disclaimer-banner" role="note" aria-label="Aviso sobre dados simulados">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <div>
+            <span class="disclaimer-badge">simulated: true</span>
+            <span id="disclaimerText">Dados simulados para fins didáticos. Não representam rios reais nem devem embasar alertas ou decisões.</span>
+          </div>
+        </div>
+
+        <!-- Caixa de Erro Amigável -->
+        <div id="globalErrorBox" class="alert-box" role="alert">
+          <div class="alert-content">
+            <div id="globalErrorTitle" class="alert-title">Falha na comunicação com a API</div>
+            <div id="globalErrorMessage">Não foi possível carregar os dados do servidor.</div>
+            <div class="alert-actions">
+              <button type="button" id="retryBtn" class="btn btn-danger-outline btn-sm">Tentar novamente</button>
+              <button type="button" id="activateDemoFromErrorBtn" class="btn btn-primary btn-sm">Ativar Modo Demonstração (Seed Local)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Indicador de Carregamento Global -->
+        <div id="globalLoader" class="loading-overlay" aria-live="polite">
+          <div class="spinner" aria-hidden="true"></div>
+          <span>Carregando dados hidrológicos...</span>
+        </div>
+
+        <!-- ===================================================================
+             VIEW 1: DASHBOARD GERAL
+        ==================================================================== -->
+        <section id="view-dashboard" class="view-section active" aria-label="Dashboard Geral">
+          <!-- Barra de Controles do Dashboard -->
+          <div class="card">
+            <div class="filter-bar">
+              <div class="form-group grow">
+                <label for="dashStationSelect" class="form-label">Estação Monitorada</label>
+                <select id="dashStationSelect" class="form-control">
+                  <option value="">Carregando estações...</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Janela de Histórico (1 a 72h)</label>
+                <div class="hours-presets" id="dashHoursPresets">
+                  <button type="button" class="preset-btn" data-hours="6">6h</button>
+                  <button type="button" class="preset-btn" data-hours="12">12h</button>
+                  <button type="button" class="preset-btn active" data-hours="24">24h</button>
+                  <button type="button" class="preset-btn" data-hours="48">48h</button>
+                  <button type="button" class="preset-btn" data-hours="72">72h</button>
+                </div>
+              </div>
+
+              <div class="form-group" style="min-width: 110px;">
+                <label for="dashCustomHours" class="form-label">Horas (custom)</label>
+                <input type="number" id="dashCustomHours" class="form-control tabular-nums" min="1" max="72" value="24">
+              </div>
+
+              <button type="button" id="dashApplyBtn" class="btn btn-primary">Aplicar</button>
+            </div>
+          </div>
+
+          <!-- KPIs -->
+          <div class="kpi-grid">
+            <article class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Total de Estações</span>
+                <span class="kpi-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                    <circle cx="12" cy="10" r="3"></circle>
+                  </svg>
+                </span>
+              </div>
+              <div id="kpiTotalStations" class="kpi-value tabular-nums">—</div>
+              <div id="kpiStationMeta" class="kpi-meta">Aguardando API...</div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Último Nível do Rio</span>
+                <span class="kpi-icon level" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M2 12c2-2 4-2 6 0s4 2 6 0 4-2 6 0"></path>
+                    <path d="M2 17c2-2 4-2 6 0s4 2 6 0 4-2 6 0"></path>
+                  </svg>
+                </span>
+              </div>
+              <div id="kpiLatestLevel" class="kpi-value tabular-nums">—</div>
+              <div id="kpiLatestLevelTime" class="kpi-meta">Sem leitura recente</div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Última Precipitação</span>
+                <span class="kpi-icon rain" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                  </svg>
+                </span>
+              </div>
+              <div id="kpiLatestRain" class="kpi-value tabular-nums">—</div>
+              <div id="kpiLatestRainTime" class="kpi-meta">Sem leitura recente</div>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Leituras na Janela</span>
+                <span class="kpi-icon" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                  </svg>
+                </span>
+              </div>
+              <div id="kpiSeriesCount" class="kpi-value tabular-nums">—</div>
+              <div id="kpiSeriesWindow" class="kpi-meta">Intervalo da série</div>
+            </article>
+          </div>
+
+          <!-- Gráficos Separados (Nível em m e Chuva em mm/h não se misturam) -->
+          <div class="charts-grid">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">
+                    <span>Série Temporal — Nível do Rio</span>
+                    <span class="badge badge-level">m</span>
+                  </h2>
+                  <p id="levelChartSubtitle" class="card-subtitle">Selecione uma estação para visualizar</p>
+                </div>
+                <span id="levelChartCount" class="badge badge-slate tabular-nums">0 pts</span>
+              </div>
+              <div class="chart-container">
+                <canvas id="dashLevelChart"></canvas>
+                <div id="dashLevelEmpty" class="chart-empty">
+                  <strong>Nenhuma leitura de nível</strong>
+                  <span>Não há observações registradas para esta janela.</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">
+                    <span>Série Temporal — Precipitação (Chuva)</span>
+                    <span class="badge badge-rain">mm/h</span>
+                  </h2>
+                  <p id="rainChartSubtitle" class="card-subtitle">Selecione uma estação para visualizar</p>
+                </div>
+                <span id="rainChartCount" class="badge badge-slate tabular-nums">0 pts</span>
+              </div>
+              <div class="chart-container">
+                <canvas id="dashRainChart"></canvas>
+                <div id="dashRainEmpty" class="chart-empty">
+                  <strong>Nenhuma leitura de chuva</strong>
+                  <span>Não há observações registradas para esta janela.</span>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW 2: ESTAÇÕES (STATIONS)
+        ==================================================================== -->
+        <section id="view-stations" class="view-section" aria-label="Estações">
+          <div class="card">
+            <div class="filter-bar">
+              <div class="form-group grow">
+                <label for="stationSearchInput" class="form-label">Buscar Estação</label>
+                <input type="search" id="stationSearchInput" class="form-control" placeholder="Filtrar por código (EST-01), nome, rio ou município...">
+              </div>
+
+              <div class="form-group" style="min-width: 210px;">
+                <label for="stationMunicipalityFilter" class="form-label">Município</label>
+                <select id="stationMunicipalityFilter" class="form-control">
+                  <option value="">Todos os municípios</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div id="stationsGrid" class="stations-grid">
+            <!-- Cards gerados dinamicamente via JS -->
+          </div>
+
+          <div id="stationsEmptyState" class="card empty-state" style="display: none;">
+            <span class="empty-state-title">Nenhuma estação encontrada</span>
+            <span>Tente ajustar os termos de busca ou o filtro de município.</span>
+          </div>
+        </section>
+
+        <!-- ===================================================================
+             VIEW 3: OBSERVAÇÕES (OBSERVATIONS)
+        ==================================================================== -->
+        <section id="view-observations" class="view-section" aria-label="Observações">
+          <div class="info-note">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            <span>
+              <strong>Modo Somente Leitura:</strong> Conforme o contrato da API, apenas consultas <code>GET</code> são suportadas. A filtragem por data/hora, ordenação e paginação abaixo operam sobre a janela retornada pela API (<code>1</code> a <code>72h</code>).
+            </span>
+          </div>
+
+          <div class="card">
+            <div class="filter-bar">
+              <div class="form-group">
+                <label for="obsStationSelect" class="form-label">Estação</label>
+                <select id="obsStationSelect" class="form-control"></select>
+              </div>
+
+              <div class="form-group">
+                <label for="obsMetricSelect" class="form-label">Métrica (obrigatória)</label>
+                <select id="obsMetricSelect" class="form-control">
+                  <option value="level">Nível do Rio (m)</option>
+                  <option value="rain">Chuva (mm/h)</option>
+                </select>
+              </div>
+
+              <div class="form-group" style="min-width: 110px;">
+                <label for="obsHoursInput" class="form-label">Janela API (h)</label>
+                <input type="number" id="obsHoursInput" class="form-control tabular-nums" min="1" max="72" value="72">
+              </div>
+
+              <div class="form-group">
+                <label for="obsStartDate" class="form-label">De (filtro local)</label>
+                <input type="datetime-local" id="obsStartDate" class="form-control">
+              </div>
+
+              <div class="form-group">
+                <label for="obsEndDate" class="form-label">Até (filtro local)</label>
+                <input type="datetime-local" id="obsEndDate" class="form-control">
+              </div>
+
+              <div class="form-group">
+                <label for="obsSortSelect" class="form-label">Ordenação</label>
+                <select id="obsSortSelect" class="form-control">
+                  <option value="date_desc">Mais recente primeiro</option>
+                  <option value="date_asc">Mais antigo primeiro</option>
+                  <option value="val_desc">Maior valor</option>
+                  <option value="val_asc">Menor valor</option>
+                </select>
+              </div>
+
+              <button type="button" id="obsFetchBtn" class="btn btn-primary">Consultar</button>
+              <button type="button" id="obsClearDatesBtn" class="btn btn-secondary">Limpar Datas</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Tabela de Leituras</h2>
+                <p id="obsSummarySubtitle" class="card-subtitle">Exibindo leituras da série selecionada</p>
+              </div>
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <select id="obsPageSize" class="form-control" style="height: 34px; font-size: 0.82rem;" aria-label="Itens por página">
+                  <option value="10">10 por página</option>
+                  <option value="20" selected>20 por página</option>
+                  <option value="50">50 por página</option>
+                </select>
+                <button type="button" id="exportCsvBtn" class="btn btn-secondary btn-sm">Exportar CSV</button>
+              </div>
+            </div>
+
+            <div class="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Data / Hora (Local)</th>
+                    <th>Estação</th>
+                    <th>Métrica</th>
+                    <th>Valor</th>
+                    <th>Unidade</th>
+                    <th>ISO UTC</th>
+                  </tr>
+                </thead>
+                <tbody id="obsTableBody">
+                  <!-- Preenchido via JS -->
+                </tbody>
+              </table>
+            </div>
+
+            <div id="obsEmptyState" class="empty-state" style="display: none;">
+              <span class="empty-state-title">Nenhuma observação encontrada</span>
+              <span>Não existem leituras para os filtros aplicados. Lacunas de horário não são preenchidas artificialmente.</span>
+            </div>
+
+            <div class="pagination-bar">
+              <span id="obsPaginationInfo" class="tabular-nums">Mostrando 0 de 0 registros</span>
+              <div class="pagination-controls">
+                <button type="button" id="obsPrevBtn" class="btn btn-secondary btn-sm" disabled>Anterior</button>
+                <span id="obsPageIndicator" class="tabular-nums" style="padding: 0 6px; font-weight: 600;">Página 1 de 1</span>
+                <button type="button" id="obsNextBtn" class="btn btn-secondary btn-sm" disabled>Próxima</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL DE DETALHES DA ESTAÇÃO
+  ========================================================================== -->
+  <div id="stationModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalStationTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="modalStationTitle" class="card-title">Detalhes da Estação</h2>
+          <p id="modalStationSubtitle" class="card-subtitle">Metadados e séries temporais</p>
+        </div>
+        <button type="button" id="closeModalBtn" class="modal-close-btn" aria-label="Fechar modal">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Metadados e Últimas Leituras -->
+        <div class="modal-summary-grid">
+          <div class="reading-mini">
+            <span class="reading-mini-label">Localização</span>
+            <span id="modalMetaRiver" class="reading-mini-val" style="font-size: 0.95rem;">—</span>
+            <span id="modalMetaMunicipality" class="reading-mini-time">—</span>
+          </div>
+          <div class="reading-mini">
+            <span class="reading-mini-label">Último Nível (m)</span>
+            <span id="modalLatestLevel" class="reading-mini-val level tabular-nums">—</span>
+            <span id="modalLatestLevelTime" class="reading-mini-time">—</span>
+          </div>
+          <div class="reading-mini">
+            <span class="reading-mini-label">Última Chuva (mm/h)</span>
+            <span id="modalLatestRain" class="reading-mini-val rain tabular-nums">—</span>
+            <span id="modalLatestRainTime" class="reading-mini-time">—</span>
+          </div>
+        </div>
+
+        <!-- Controles do Modal -->
+        <div class="filter-bar">
+          <div class="form-group">
+            <label for="modalMetricSelect" class="form-label">Métrica do Gráfico</label>
+            <select id="modalMetricSelect" class="form-control">
+              <option value="level">Nível do Rio (m)</option>
+              <option value="rain">Chuva (mm/h)</option>
+            </select>
+          </div>
+          <div class="form-group" style="min-width: 110px;">
+            <label for="modalHoursInput" class="form-label">Janela (1–72h)</label>
+            <input type="number" id="modalHoursInput" class="form-control tabular-nums" min="1" max="72" value="24">
+          </div>
+          <button type="button" id="modalApplyBtn" class="btn btn-primary">Atualizar</button>
+        </div>
+
+        <!-- Gráfico Individual -->
+        <div class="modal-chart-wrap">
+          <canvas id="modalSeriesChart"></canvas>
+          <div id="modalChartEmpty" class="chart-empty">
+            <strong>Sem dados na janela</strong>
+            <span>Nenhuma observação disponível para esta métrica.</span>
+          </div>
+        </div>
+
+        <!-- Tabela Paginada do Modal -->
+        <div>
+          <h3 class="card-title" style="font-size: 0.92rem; margin-bottom: 10px;">Leituras da Janela</h3>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Data / Hora</th>
+                  <th>Valor</th>
+                  <th>Unidade</th>
+                </tr>
+              </thead>
+              <tbody id="modalTableBody"></tbody>
+            </table>
+          </div>
+          <div class="pagination-bar">
+            <span id="modalPaginationInfo" class="tabular-nums">0 registros</span>
+            <div class="pagination-controls">
+              <button type="button" id="modalPrevBtn" class="btn btn-secondary btn-sm" disabled>Anterior</button>
+              <span id="modalPageIndicator" class="tabular-nums" style="padding: 0 6px; font-weight: 600;">1 / 1</span>
+              <button type="button" id="modalNextBtn" class="btn btn-secondary btn-sm" disabled>Próxima</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       SEÇÃO JAVASCRIPT MODULAR (ES6+)
+       Organizada em:
+       1. Módulo API (equivalente a js/api.js)
+       2. Módulo Formatadores e Utilitários (equivalente a js/formatters.js)
+       3. Módulo Aplicação / Controlador (equivalente a js/app.js)
+  ========================================================================== -->
+  <script type="module">
+    /* =========================================================================
+       1. MÓDULO DE API (js/api.js)
+       Centraliza a URL base, chamadas fetch() e tratamento de erros do contrato
+    ========================================================================= */
+
+    // URL base centralizada para fácil alteração (sem barra final, conforme contrato)
+    const API_BASE_URL = 'http://127.0.0.1:8000';
+
+    const DEFAULT_DISCLAIMER =
+      'Dados simulados para fins didáticos. Não representam rios reais nem devem embasar alertas ou decisões.';
+
+    /**
+     * Erro estruturado seguindo o contrato da API:
+     * { simulated: true, error: "...", message: "..." }
+     */
+    class ApiError extends Error {
+      constructor(message, { status = 0, code = 'network_error', simulated = true } = {}) {
+        super(message);
+        this.name = 'ApiError';
+        this.status = status;
+        this.code = code;
+        this.simulated = simulated;
+      }
+    }
+
+    /**
+     * Gerador local opcional (Modo Demonstração) que replica fielmente
+     * o seed sintético descrito no README.md e o formato de docs/api-contract.md.
+     * Só é utilizado se o usuário ativar explicitamente o Modo Demonstração.
+     */
+    const DemoSeedProvider = (() => {
+      const stations = [
+        { id: 'EST-01', name: 'Estação Aurora', river: 'Rio Aurora', municipality: 'Vila Aurora' },
+        { id: 'EST-02', name: 'Estação Pedra Branca', river: 'Rio Claro', municipality: 'Serra Azul' },
+        { id: 'EST-03', name: 'Estação Ponte Nova', river: 'Rio Verde', municipality: 'Vale do Sol' },
+      ];
+
+      // Gera 73 horários cheios em UTC (72h até a hora cheia atual)
+      const now = new Date();
+      now.setUTCMinutes(0, 0, 0);
+      const timestamps = [];
+      for (let i = 72; i >= 0; i--) {
+        const dt = new Date(now.getTime() - i * 3600 * 1000);
+        timestamps.push(dt.toISOString().replace('.000Z', 'Z'));
+      }
+
+      // Fórmulas determinísticas (seno para nível, módulo para chuva) conforme README
+      const observations = {};
+      stations.forEach((st, idx) => {
+        const baseLevel = 1.1 + idx * 0.45;
+        const levelData = timestamps.map((ts, h) => ({
+          observed_at: ts,
+          value: Number((baseLevel + Math.sin((h + idx * 5) / 6) * 0.35).toFixed(2)),
+        }));
+        const rainData = timestamps.map((ts, h) => {
+          const mod = (h + idx * 3) % 9;
+          const rainVal = mod < 3 ? Number(((mod + 1) * 0.6 + idx * 0.2).toFixed(1)) : 0.0;
+          return { observed_at: ts, value: rainVal };
+        });
+        observations[st.id] = { level: levelData, rain: rainData };
+      });
+
+      return {
+        async getStations() {
+          return {
+            simulated: true,
+            disclaimer: DEFAULT_DISCLAIMER,
+            count: stations.length,
+            results: [...stations],
+          };
+        },
+        async getStationSummary(stationId) {
+          const station = stations.find((s) => s.id === stationId);
+          if (!station) {
+            throw new ApiError('Estação não encontrada.', { status: 404, code: 'station_not_found' });
+          }
+          const levelArr = observations[stationId].level;
+          const rainArr = observations[stationId].rain;
+          const lastLevel = levelArr[levelArr.length - 1] || null;
+          const lastRain = rainArr[rainArr.length - 1] || null;
+
+          return {
+            simulated: true,
+            disclaimer: DEFAULT_DISCLAIMER,
+            station,
+            latest_level: lastLevel ? { value: lastLevel.value, unit: 'm', observed_at: lastLevel.observed_at } : null,
+            latest_rain: lastRain ? { value: lastRain.value, unit: 'mm/h', observed_at: lastRain.observed_at } : null,
+          };
+        },
+        async getStationSeries(stationId, metric, hours = 24) {
+          const station = stations.find((s) => s.id === stationId);
+          if (!station) {
+            throw new ApiError('Estação não encontrada.', { status: 404, code: 'station_not_found' });
+          }
+          if (metric !== 'level' && metric !== 'rain') {
+            throw new ApiError("O parâmetro 'metric' é obrigatório e deve ser 'level' ou 'rain'.", {
+              status: 400,
+              code: 'invalid_metric',
+            });
+          }
+          const hInt = Number(hours);
+          if (!Number.isInteger(hInt) || hInt < 1 || hInt > 72) {
+            throw new ApiError("O parâmetro 'hours' deve ser um inteiro entre 1 e 72.", {
+              status: 400,
+              code: 'invalid_hours',
+            });
+          }
+
+          const allData = observations[stationId][metric];
+          const slice = allData.slice(-(hInt + 1)); // inclui as duas pontas (hours + 1)
+          return {
+            simulated: true,
+            disclaimer: DEFAULT_DISCLAIMER,
+            station_id: stationId,
+            metric,
+            unit: metric === 'level' ? 'm' : 'mm/h',
+            hours: hInt,
+            from: slice.length ? slice[0].observed_at : null,
+            to: slice.length ? slice[slice.length - 1].observed_at : null,
+            count: slice.length,
+            data: slice,
+          };
+        },
+      };
+    })();
+
+    /**
+     * Cliente HTTP isolado para consumo da API Django REST Framework
+     */
+    const ApiClient = {
+      baseUrl: API_BASE_URL,
+      useDemoMode: false,
+
+      /**
+       * Executa requisição GET e interpreta respostas/erros do contrato
+       */
+      async request(path) {
+        const url = `${this.baseUrl}${path}`;
+        let response;
+
+        try {
+          response = await fetch(url, {
+            method: 'GET',
+            headers: { Accept: 'application/json' },
+          });
+        } catch (networkErr) {
+          throw new ApiError(
+            `Não foi possível conectar ao servidor em ${this.baseUrl}. Verifique se o backend Django está rodando (python manage.py runserver) e com CORS liberado.`,
+            { status: 0, code: 'network_error' }
+          );
+        }
+
+        let payload = null;
+        try {
+          payload = await response.json();
+        } catch {
+          payload = null;
+        }
+
+        if (!response.ok) {
+          const message =
+            (payload && payload.message) ||
+            `Erro HTTP ${response.status} ao consultar ${path}.`;
+          const code = (payload && payload.error) || `http_${response.status}`;
+          throw new ApiError(message, {
+            status: response.status,
+            code,
+            simulated: payload ? Boolean(payload.simulated) : true,
+          });
+        }
+
+        return payload;
+      },
+
+      /** GET /api/stations */
+      async getStations() {
+        if (this.useDemoMode) return DemoSeedProvider.getStations();
+        return this.request('/api/stations');
+      },
+
+      /** GET /api/stations/{id}/summary */
+      async getStationSummary(stationId) {
+        if (this.useDemoMode) return DemoSeedProvider.getStationSummary(stationId);
+        return this.request(`/api/stations/${encodeURIComponent(stationId)}/summary`);
+      },
+
+      /** GET /api/stations/{id}/series?metric={level|rain}&hours={1..72} */
+      async getStationSeries(stationId, metric, hours = 24) {
+        if (this.useDemoMode) return DemoSeedProvider.getStationSeries(stationId, metric, hours);
+        const params = new URLSearchParams({
+          metric: String(metric),
+          hours: String(hours),
+        });
+        return this.request(`/api/stations/${encodeURIComponent(stationId)}/series?${params.toString()}`);
+      },
+    };
+
+    /* =========================================================================
+       2. FORMATADORES E UTILITÁRIOS (pt-BR)
+    ========================================================================= */
+    const dateTimeFullFmt = new Intl.DateTimeFormat('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+
+    const dateTimeShortFmt = new Intl.DateTimeFormat('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+
+    const levelNumberFmt = new Intl.NumberFormat('pt-BR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+
+    const rainNumberFmt = new Intl.NumberFormat('pt-BR', {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 2,
+    });
+
+    function formatDateTimeFull(isoString) {
+      if (!isoString) return '—';
+      const date = new Date(isoString);
+      return Number.isNaN(date.getTime()) ? isoString : dateTimeFullFmt.format(date);
+    }
+
+    function formatDateTimeShort(isoString) {
+      if (!isoString) return '—';
+      const date = new Date(isoString);
+      return Number.isNaN(date.getTime()) ? isoString : dateTimeShortFmt.format(date);
+    }
+
+    function formatMetricValue(value, metric) {
+      if (value === null || value === undefined || Number.isNaN(Number(value))) return '—';
+      return metric === 'rain' ? rainNumberFmt.format(Number(value)) : levelNumberFmt.format(Number(value));
+    }
+
+    function clampHours(rawValue) {
+      const parsed = parseInt(rawValue, 10);
+      if (Number.isNaN(parsed)) return 24;
+      return Math.min(72, Math.max(1, parsed));
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /* =========================================================================
+       3. APLICAÇÃO PRINCIPAL (js/app.js)
+       Gerenciamento de estado, gráficos Chart.js e interações SPA
+    ========================================================================= */
+    const state = {
+      currentView: 'dashboard',
+      stations: [],
+      summariesById: {},
+      selectedStationId: '',
+      dashHours: 24,
+
+      // Estado da tela de Observações
+      obsStationId: '',
+      obsMetric: 'level',
+      obsHours: 72,
+      obsRawSeries: null, // resposta completa da API
+      obsFilteredRows: [],
+      obsPage: 1,
+      obsPageSize: 20,
+
+      // Estado do Modal de Detalhes
+      modalStationId: null,
+      modalMetric: 'level',
+      modalHours: 24,
+      modalSeriesData: [],
+      modalUnit: 'm',
+      modalPage: 1,
+      modalPageSize: 8,
+
+      // Instâncias Chart.js
+      charts: {
+        dashLevel: null,
+        dashRain: null,
+        modalSeries: null,
+      },
+    };
+
+    // Referências de DOM
+    const dom = {
+      sidebar: document.getElementById('sidebar'),
+      sidebarBackdrop: document.getElementById('sidebarBackdrop'),
+      menuToggleBtn: document.getElementById('menuToggleBtn'),
+      navBtns: document.querySelectorAll('.nav-btn'),
+      pageTitle: document.getElementById('pageTitle'),
+      sidebarApiUrl: document.getElementById('sidebarApiUrl'),
+      toggleDemoModeBtn: document.getElementById('toggleDemoModeBtn'),
+      apiStatusPill: document.getElementById('apiStatusPill'),
+      apiStatusText: document.getElementById('apiStatusText'),
+      globalRefreshBtn: document.getElementById('globalRefreshBtn'),
+      disclaimerText: document.getElementById('disclaimerText'),
+      globalErrorBox: document.getElementById('globalErrorBox'),
+      globalErrorTitle: document.getElementById('globalErrorTitle'),
+      globalErrorMessage: document.getElementById('globalErrorMessage'),
+      retryBtn: document.getElementById('retryBtn'),
+      activateDemoFromErrorBtn: document.getElementById('activateDemoFromErrorBtn'),
+      globalLoader: document.getElementById('globalLoader'),
+
+      // Views
+      views: {
+        dashboard: document.getElementById('view-dashboard'),
+        stations: document.getElementById('view-stations'),
+        observations: document.getElementById('view-observations'),
+      },
+
+      // Dashboard
+      dashStationSelect: document.getElementById('dashStationSelect'),
+      dashHoursPresets: document.getElementById('dashHoursPresets'),
+      dashCustomHours: document.getElementById('dashCustomHours'),
+      dashApplyBtn: document.getElementById('dashApplyBtn'),
+      kpiTotalStations: document.getElementById('kpiTotalStations'),
+      kpiStationMeta: document.getElementById('kpiStationMeta'),
+      kpiLatestLevel: document.getElementById('kpiLatestLevel'),
+      kpiLatestLevelTime: document.getElementById('kpiLatestLevelTime'),
+      kpiLatestRain: document.getElementById('kpiLatestRain'),
+      kpiLatestRainTime: document.getElementById('kpiLatestRainTime'),
+      kpiSeriesCount: document.getElementById('kpiSeriesCount'),
+      kpiSeriesWindow: document.getElementById('kpiSeriesWindow'),
+      levelChartSubtitle: document.getElementById('levelChartSubtitle'),
+      levelChartCount: document.getElementById('levelChartCount'),
+      rainChartSubtitle: document.getElementById('rainChartSubtitle'),
+      rainChartCount: document.getElementById('rainChartCount'),
+      dashLevelCanvas: document.getElementById('dashLevelChart'),
+      dashRainCanvas: document.getElementById('dashRainChart'),
+      dashLevelEmpty: document.getElementById('dashLevelEmpty'),
+      dashRainEmpty: document.getElementById('dashRainEmpty'),
+
+      // Estações
+      stationSearchInput: document.getElementById('stationSearchInput'),
+      stationMunicipalityFilter: document.getElementById('stationMunicipalityFilter'),
+      stationsGrid: document.getElementById('stationsGrid'),
+      stationsEmptyState: document.getElementById('stationsEmptyState'),
+
+      // Observações
+      obsStationSelect: document.getElementById('obsStationSelect'),
+      obsMetricSelect: document.getElementById('obsMetricSelect'),
+      obsHoursInput: document.getElementById('obsHoursInput'),
+      obsStartDate: document.getElementById('obsStartDate'),
+      obsEndDate: document.getElementById('obsEndDate'),
+      obsSortSelect: document.getElementById('obsSortSelect'),
+      obsFetchBtn: document.getElementById('obsFetchBtn'),
+      obsClearDatesBtn: document.getElementById('obsClearDatesBtn'),
+      obsSummarySubtitle: document.getElementById('obsSummarySubtitle'),
+      obsPageSize: document.getElementById('obsPageSize'),
+      exportCsvBtn: document.getElementById('exportCsvBtn'),
+      obsTableBody: document.getElementById('obsTableBody'),
+      obsEmptyState: document.getElementById('obsEmptyState'),
+      obsPaginationInfo: document.getElementById('obsPaginationInfo'),
+      obsPrevBtn: document.getElementById('obsPrevBtn'),
+      obsNextBtn: document.getElementById('obsNextBtn'),
+      obsPageIndicator: document.getElementById('obsPageIndicator'),
+
+      // Modal
+      stationModal: document.getElementById('stationModal'),
+      closeModalBtn: document.getElementById('closeModalBtn'),
+      modalStationTitle: document.getElementById('modalStationTitle'),
+      modalStationSubtitle: document.getElementById('modalStationSubtitle'),
+      modalMetaRiver: document.getElementById('modalMetaRiver'),
+      modalMetaMunicipality: document.getElementById('modalMetaMunicipality'),
+      modalLatestLevel: document.getElementById('modalLatestLevel'),
+      modalLatestLevelTime: document.getElementById('modalLatestLevelTime'),
+      modalLatestRain: document.getElementById('modalLatestRain'),
+      modalLatestRainTime: document.getElementById('modalLatestRainTime'),
+      modalMetricSelect: document.getElementById('modalMetricSelect'),
+      modalHoursInput: document.getElementById('modalHoursInput'),
+      modalApplyBtn: document.getElementById('modalApplyBtn'),
+      modalSeriesCanvas: document.getElementById('modalSeriesChart'),
+      modalChartEmpty: document.getElementById('modalChartEmpty'),
+      modalTableBody: document.getElementById('modalTableBody'),
+      modalPaginationInfo: document.getElementById('modalPaginationInfo'),
+      modalPrevBtn: document.getElementById('modalPrevBtn'),
+      modalNextBtn: document.getElementById('modalNextBtn'),
+      modalPageIndicator: document.getElementById('modalPageIndicator'),
+    };
+
+    /* ==================== CONTROLE DE INTERFACE ==================== */
+    function setLoading(isLoading) {
+      dom.globalLoader.classList.toggle('visible', isLoading);
+      dom.globalRefreshBtn.disabled = isLoading;
+    }
+
+    function showError(err) {
+      const title = err instanceof ApiError && err.code !== 'network_error'
+        ? `Erro da API (${err.code} — HTTP ${err.status})`
+        : 'Falha de conexão com a API';
+
+      dom.globalErrorTitle.textContent = title;
+      dom.globalErrorMessage.textContent = err.message || 'Ocorreu um erro inesperado.';
+      dom.activateDemoFromErrorBtn.style.display = ApiClient.useDemoMode ? 'none' : 'inline-flex';
+      dom.globalErrorBox.classList.add('visible');
+
+      if (!ApiClient.useDemoMode && err.status === 0) {
+        setConnectionStatus('offline', 'API Offline');
+      }
+    }
+
+    function clearError() {
+      dom.globalErrorBox.classList.remove('visible');
+    }
+
+    function setConnectionStatus(type, label) {
+      dom.apiStatusPill.className = `status-pill ${type}`;
+      dom.apiStatusText.textContent = label;
+    }
+
+    function updateDisclaimer(disclaimer) {
+      if (disclaimer) {
+        dom.disclaimerText.textContent = disclaimer;
+      }
+    }
+
+    function toggleMobileSidebar(open) {
+      const shouldOpen = typeof open === 'boolean' ? open : !dom.sidebar.classList.contains('open');
+      dom.sidebar.classList.toggle('open', shouldOpen);
+      dom.sidebarBackdrop.classList.toggle('open', shouldOpen);
+    }
+
+    function switchView(viewName) {
+      state.currentView = viewName;
+      const titles = {
+        dashboard: 'Dashboard Geral',
+        stations: 'Estações Hidrológicas',
+        observations: 'Histórico de Observações',
+      };
+      dom.pageTitle.textContent = titles[viewName] || 'Monitoramento';
+
+      dom.navBtns.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.view === viewName);
+      });
+
+      Object.entries(dom.views).forEach(([key, el]) => {
+        el.classList.toggle('active', key === viewName);
+      });
+
+      toggleMobileSidebar(false);
+
+      // Carrega dados específicos da aba ao entrar, se necessário
+      if (viewName === 'observations' && !state.obsRawSeries && state.obsStationId) {
+        loadObservationsView();
+      }
+    }
+
+    /* ==================== CARREGAMENTO INICIAL ==================== */
+    async function initializeData() {
+      clearError();
+      setLoading(true);
+
+      try {
+        const stationsRes = await ApiClient.getStations();
+        updateDisclaimer(stationsRes.disclaimer);
+
+        state.stations = Array.isArray(stationsRes.results) ? stationsRes.results : [];
+        setConnectionStatus(
+          ApiClient.useDemoMode ? 'demo' : 'online',
+          ApiClient.useDemoMode ? 'Modo Demo (Seed)' : 'API Online'
+        );
+
+        populateStationSelectors();
+        populateMunicipalityFilter();
+
+        // Carrega os resumos de todas as estações em paralelo (GET /api/stations/{id}/summary)
+        const summaryPromises = state.stations.map(async (st) => {
+          try {
+            const summary = await ApiClient.getStationSummary(st.id);
+            state.summariesById[st.id] = summary;
+          } catch {
+            state.summariesById[st.id] = null;
+          }
+        });
+        await Promise.all(summaryPromises);
+
+        // Seleciona a primeira estação como padrão se nenhuma estiver selecionada
+        if (!state.selectedStationId && state.stations.length > 0) {
+          state.selectedStationId = state.stations[0].id;
+          state.obsStationId = state.stations[0].id;
+          dom.dashStationSelect.value = state.selectedStationId;
+          dom.obsStationSelect.value = state.obsStationId;
+        }
+
+        renderStationsGrid();
+
+        if (state.selectedStationId) {
+          await loadDashboardForStation(state.selectedStationId, state.dashHours);
+          if (state.currentView === 'observations') {
+            await loadObservationsView();
+          }
+        } else {
+          renderEmptyDashboard();
+        }
+      } catch (err) {
+        showError(err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function populateStationSelectors() {
+      const optionsHtml = state.stations.length
+        ? state.stations
+            .map(
+              (st) =>
+                `<option value="${escapeHtml(st.id)}">${escapeHtml(st.id)} — ${escapeHtml(st.name)} (${escapeHtml(st.river)})</option>`
+            )
+            .join('')
+        : '<option value="">Nenhuma estação disponível</option>';
+
+      dom.dashStationSelect.innerHTML = optionsHtml;
+      dom.obsStationSelect.innerHTML = optionsHtml;
+
+      if (state.selectedStationId) dom.dashStationSelect.value = state.selectedStationId;
+      if (state.obsStationId) dom.obsStationSelect.value = state.obsStationId;
+    }
+
+    function populateMunicipalityFilter() {
+      const municipalities = [...new Set(state.stations.map((s) => s.municipality).filter(Boolean))].sort();
+      dom.stationMunicipalityFilter.innerHTML =
+        '<option value="">Todos os municípios</option>' +
+        municipalities.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+    }
+
+    /* ==================== VIEW 1: DASHBOARD ==================== */
+    function renderEmptyDashboard() {
+      dom.kpiTotalStations.textContent = '0';
+      dom.kpiStationMeta.textContent = 'Nenhuma estação cadastrada';
+      dom.kpiLatestLevel.textContent = '—';
+      dom.kpiLatestRain.textContent = '—';
+      dom.kpiSeriesCount.textContent = '0';
+      dom.kpiSeriesWindow.textContent = 'Sem leituras';
+    }
+
+    async function loadDashboardForStation(stationId, hours) {
+      if (!stationId) return;
+      clearError();
+      setLoading(true);
+
+      try {
+        const validHours = clampHours(hours);
+        state.dashHours = validHours;
+        dom.dashCustomHours.value = validHours;
+        syncPresetButtons(validHours);
+
+        // Executa summary + séries de nível e chuva em paralelo (métricas separadas conforme contrato)
+        const [summary, levelSeries, rainSeries] = await Promise.all([
+          ApiClient.getStationSummary(stationId),
+          ApiClient.getStationSeries(stationId, 'level', validHours),
+          ApiClient.getStationSeries(stationId, 'rain', validHours),
+        ]);
+
+        state.summariesById[stationId] = summary;
+        updateDisclaimer(summary.disclaimer);
+
+        // Atualiza KPIs
+        dom.kpiTotalStations.textContent = String(state.stations.length);
+        dom.kpiStationMeta.textContent = `${summary.station.name} • ${summary.station.municipality}`;
+
+        if (summary.latest_level) {
+          dom.kpiLatestLevel.textContent = `${formatMetricValue(summary.latest_level.value, 'level')} ${summary.latest_level.unit}`;
+          dom.kpiLatestLevelTime.textContent = `Em ${formatDateTimeFull(summary.latest_level.observed_at)}`;
+        } else {
+          dom.kpiLatestLevel.textContent = '—';
+          dom.kpiLatestLevelTime.textContent = 'Sem leitura de nível';
+        }
+
+        if (summary.latest_rain) {
+          dom.kpiLatestRain.textContent = `${formatMetricValue(summary.latest_rain.value, 'rain')} ${summary.latest_rain.unit}`;
+          dom.kpiLatestRainTime.textContent = `Em ${formatDateTimeFull(summary.latest_rain.observed_at)}`;
+        } else {
+          dom.kpiLatestRain.textContent = '—';
+          dom.kpiLatestRainTime.textContent = 'Sem leitura de chuva';
+        }
+
+        const totalPoints = (levelSeries.count || 0) + (rainSeries.count || 0);
+        dom.kpiSeriesCount.textContent = `${totalPoints} leituras`;
+        const refFrom = levelSeries.from || rainSeries.from;
+        const refTo = levelSeries.to || rainSeries.to;
+        dom.kpiSeriesWindow.textContent =
+          refFrom && refTo
+            ? `${formatDateTimeShort(refFrom)} → ${formatDateTimeShort(refTo)}`
+            : `Janela de ${validHours}h sem dados`;
+
+        // Atualiza subtítulos e badges dos gráficos
+        dom.levelChartSubtitle.textContent = `${summary.station.name} (${summary.station.river}) • Últimas ${validHours}h`;
+        dom.levelChartCount.textContent = `${levelSeries.count} pts`;
+
+        dom.rainChartSubtitle.textContent = `${summary.station.name} (${summary.station.municipality}) • Últimas ${validHours}h`;
+        dom.rainChartCount.textContent = `${rainSeries.count} pts`;
+
+        // Renderiza os gráficos separados
+        renderTimeSeriesChart({
+          canvas: dom.dashLevelCanvas,
+          emptyEl: dom.dashLevelEmpty,
+          chartKey: 'dashLevel',
+          series: levelSeries,
+          type: 'line',
+        });
+
+        renderTimeSeriesChart({
+          canvas: dom.dashRainCanvas,
+          emptyEl: dom.dashRainEmpty,
+          chartKey: 'dashRain',
+          series: rainSeries,
+          type: 'bar',
+        });
+      } catch (err) {
+        showError(err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function syncPresetButtons(hours) {
+      dom.dashHoursPresets.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.hours) === Number(hours));
+      });
+    }
+
+    /**
+     * Renderiza um gráfico Chart.js (linha para nível, barra para chuva)
+     * mantendo lacunas reais sem inventar dados.
+     */
+    function renderTimeSeriesChart({ canvas, emptyEl, chartKey, series, type }) {
+      if (state.charts[chartKey]) {
+        state.charts[chartKey].destroy();
+        state.charts[chartKey] = null;
+      }
+
+      const dataPoints = Array.isArray(series?.data) ? series.data : [];
+      if (dataPoints.length === 0) {
+        emptyEl.classList.add('visible');
+        return;
+      }
+      emptyEl.classList.remove('visible');
+
+      const isRain = series.metric === 'rain';
+      const unit = series.unit || (isRain ? 'mm/h' : 'm');
+      const labels = dataPoints.map((pt) => formatDateTimeShort(pt.observed_at));
+      const values = dataPoints.map((pt) => pt.value);
+
+      const ctx = canvas.getContext('2d');
+      const colorMain = isRain ? '#4f46e5' : '#0284c7';
+      const colorFill = isRain ? 'rgba(79, 70, 229, 0.78)' : 'rgba(2, 132, 199, 0.14)';
+
+      state.charts[chartKey] = new Chart(ctx, {
+        type: type || (isRain ? 'bar' : 'line'),
+        data: {
+          labels,
+          datasets: [
+            {
+              label: isRain ? `Chuva (${unit})` : `Nível do Rio (${unit})`,
+              data: values,
+              borderColor: colorMain,
+              backgroundColor: colorFill,
+              borderWidth: isRain ? 1 : 2.2,
+              borderRadius: isRain ? 4 : 0,
+              fill: !isRain,
+              tension: 0.25,
+              pointRadius: dataPoints.length > 40 ? 1.5 : 3,
+              pointHoverRadius: 5,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'index',
+            intersect: false,
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              titleFont: { family: 'Inter', size: 12 },
+              bodyFont: { family: 'Inter', size: 13, weight: '600' },
+              padding: 10,
+              callbacks: {
+                title(items) {
+                  const idx = items[0]?.dataIndex;
+                  return idx !== undefined ? formatDateTimeFull(dataPoints[idx].observed_at) : '';
+                },
+                label(item) {
+                  const formatted = formatMetricValue(item.raw, series.metric);
+                  return `${isRain ? 'Chuva' : 'Nível'}: ${formatted} ${unit}`;
+                },
+              },
+            },
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: {
+                color: '#64748b',
+                maxTicksLimit: 8,
+                font: { family: 'Inter', size: 11 },
+              },
+            },
+            y: {
+              beginAtZero: isRain,
+              grid: { color: '#e2e8f0' },
+              ticks: {
+                color: '#64748b',
+                font: { family: 'Inter', size: 11 },
+                callback(val) {
+                  return `${formatMetricValue(val, series.metric)} ${unit}`;
+                },
+              },
+            },
+          },
+        },
+      });
+    }
+
+    /* ==================== VIEW 2: ESTAÇÕES ==================== */
+    function renderStationsGrid() {
+      const query = dom.stationSearchInput.value.trim().toLowerCase();
+      const municipality = dom.stationMunicipalityFilter.value;
+
+      const filtered = state.stations.filter((st) => {
+        const matchesMunicipality = !municipality || st.municipality === municipality;
+        const matchesQuery =
+          !query ||
+          st.id.toLowerCase().includes(query) ||
+          st.name.toLowerCase().includes(query) ||
+          st.river.toLowerCase().includes(query) ||
+          st.municipality.toLowerCase().includes(query);
+        return matchesMunicipality && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        dom.stationsGrid.innerHTML = '';
+        dom.stationsEmptyState.style.display = 'flex';
+        return;
+      }
+
+      dom.stationsEmptyState.style.display = 'none';
+      dom.stationsGrid.innerHTML = filtered
+        .map((st) => {
+          const summary = state.summariesById[st.id];
+          const lvl = summary?.latest_level;
+          const rain = summary?.latest_rain;
+
+          return `
+            <article class="station-card">
+              <div class="station-card-top">
+                <div>
+                  <span class="badge badge-slate" style="margin-bottom: 6px;">${escapeHtml(st.id)}</span>
+                  <h3 class="station-name">${escapeHtml(st.name)}</h3>
+                </div>
+              </div>
+
+              <div class="station-meta-list">
+                <span><strong>Rio:</strong> ${escapeHtml(st.river)}</span>
+                <span><strong>Município:</strong> ${escapeHtml(st.municipality)}</span>
+              </div>
+
+              <div class="station-readings">
+                <div class="reading-mini">
+                  <span class="reading-mini-label">Último Nível</span>
+                  <span class="reading-mini-val level tabular-nums">
+                    ${lvl ? `${formatMetricValue(lvl.value, 'level')} ${escapeHtml(lvl.unit)}` : '—'}
+                  </span>
+                  <span class="reading-mini-time">${lvl ? formatDateTimeShort(lvl.observed_at) : 'Sem leitura'}</span>
+                </div>
+
+                <div class="reading-mini">
+                  <span class="reading-mini-label">Última Chuva</span>
+                  <span class="reading-mini-val rain tabular-nums">
+                    ${rain ? `${formatMetricValue(rain.value, 'rain')} ${escapeHtml(rain.unit)}` : '—'}
+                  </span>
+                  <span class="reading-mini-time">${rain ? formatDateTimeShort(rain.observed_at) : 'Sem leitura'}</span>
+                </div>
+              </div>
+
+              <div style="display: flex; gap: 8px; margin-top: auto;">
+                <button type="button" class="btn btn-primary btn-sm" style="flex: 1;" data-open-modal="${escapeHtml(st.id)}">
+                  Ver Detalhes
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" data-open-dashboard="${escapeHtml(st.id)}">
+                  No Dashboard
+                </button>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    /* ==================== MODAL DE DETALHES DA ESTAÇÃO ==================== */
+    async function openStationModal(stationId) {
+      state.modalStationId = stationId;
+      state.modalMetric = 'level';
+      state.modalHours = 24;
+      state.modalPage = 1;
+
+      dom.modalMetricSelect.value = state.modalMetric;
+      dom.modalHoursInput.value = state.modalHours;
+      dom.stationModal.classList.add('open');
+
+      await loadModalData();
+    }
+
+    function closeStationModal() {
+      dom.stationModal.classList.remove('open');
+      if (state.charts.modalSeries) {
+        state.charts.modalSeries.destroy();
+        state.charts.modalSeries = null;
+      }
+    }
+
+    async function loadModalData() {
+      if (!state.modalStationId) return;
+      clearError();
+
+      try {
+        const hours = clampHours(dom.modalHoursInput.value);
+        state.modalHours = hours;
+        dom.modalHoursInput.value = hours;
+        state.modalMetric = dom.modalMetricSelect.value;
+
+        const [summary, series] = await Promise.all([
+          ApiClient.getStationSummary(state.modalStationId),
+          ApiClient.getStationSeries(state.modalStationId, state.modalMetric, hours),
+        ]);
+
+        dom.modalStationTitle.textContent = `${summary.station.name} (${summary.station.id})`;
+        dom.modalStationSubtitle.textContent = `Janela de ${series.hours}h • ${series.count} leituras encontradas`;
+        dom.modalMetaRiver.textContent = summary.station.river;
+        dom.modalMetaMunicipality.textContent = summary.station.municipality;
+
+        dom.modalLatestLevel.textContent = summary.latest_level
+          ? `${formatMetricValue(summary.latest_level.value, 'level')} ${summary.latest_level.unit}`
+          : '—';
+        dom.modalLatestLevelTime.textContent = summary.latest_level
+          ? formatDateTimeFull(summary.latest_level.observed_at)
+          : 'Sem leitura';
+
+        dom.modalLatestRain.textContent = summary.latest_rain
+          ? `${formatMetricValue(summary.latest_rain.value, 'rain')} ${summary.latest_rain.unit}`
+          : '—';
+        dom.modalLatestRainTime.textContent = summary.latest_rain
+          ? formatDateTimeFull(summary.latest_rain.observed_at)
+          : 'Sem leitura';
+
+        renderTimeSeriesChart({
+          canvas: dom.modalSeriesCanvas,
+          emptyEl: dom.modalChartEmpty,
+          chartKey: 'modalSeries',
+          series,
+          type: series.metric === 'rain' ? 'bar' : 'line',
+        });
+
+        // Ordena do mais recente para o mais antigo na tabela do modal
+        state.modalSeriesData = [...(series.data || [])].reverse();
+        state.modalUnit = series.unit || (series.metric === 'rain' ? 'mm/h' : 'm');
+        state.modalPage = 1;
+        renderModalTable();
+      } catch (err) {
+        showError(err);
+      }
+    }
+
+    function renderModalTable() {
+      const total = state.modalSeriesData.length;
+      const totalPages = Math.max(1, Math.ceil(total / state.modalPageSize));
+      state.modalPage = Math.min(state.modalPage, totalPages);
+
+      const start = (state.modalPage - 1) * state.modalPageSize;
+      const slice = state.modalSeriesData.slice(start, start + state.modalPageSize);
+
+      if (slice.length === 0) {
+        dom.modalTableBody.innerHTML =
+          '<tr><td colspan="3" style="text-align: center; color: var(--text-muted); padding: 20px;">Nenhuma leitura registrada.</td></tr>';
+      } else {
+        dom.modalTableBody.innerHTML = slice
+          .map(
+            (row) => `
+            <tr>
+              <td class="tabular-nums">${escapeHtml(formatDateTimeFull(row.observed_at))}</td>
+              <td class="tabular-nums" style="font-weight: 600;">${escapeHtml(formatMetricValue(row.value, state.modalMetric))}</td>
+              <td><span class="badge ${state.modalMetric === 'rain' ? 'badge-rain' : 'badge-level'}">${escapeHtml(state.modalUnit)}</span></td>
+            </tr>
+          `
+          )
+          .join('');
+      }
+
+      dom.modalPaginationInfo.textContent = `${total} registros`;
+      dom.modalPageIndicator.textContent = `${state.modalPage} / ${totalPages}`;
+      dom.modalPrevBtn.disabled = state.modalPage <= 1;
+      dom.modalNextBtn.disabled = state.modalPage >= totalPages;
+    }
+
+    /* ==================== VIEW 3: OBSERVAÇÕES ==================== */
+    async function loadObservationsView() {
+      const stationId = dom.obsStationSelect.value;
+      const metric = dom.obsMetricSelect.value;
+      const hours = clampHours(dom.obsHoursInput.value);
+
+      if (!stationId) return;
+
+      state.obsStationId = stationId;
+      state.obsMetric = metric;
+      state.obsHours = hours;
+      dom.obsHoursInput.value = hours;
+
+      clearError();
+      setLoading(true);
+
+      try {
+        const series = await ApiClient.getStationSeries(stationId, metric, hours);
+        updateDisclaimer(series.disclaimer);
+        state.obsRawSeries = series;
+        state.obsPage = 1;
+        applyObservationsFiltersAndRender();
+      } catch (err) {
+        showError(err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function applyObservationsFiltersAndRender() {
+      if (!state.obsRawSeries) return;
+
+      const startStr = dom.obsStartDate.value;
+      const endStr = dom.obsEndDate.value;
+      const sortMode = dom.obsSortSelect.value;
+
+      const startTs = startStr ? new Date(startStr).getTime() : null;
+      const endTs = endStr ? new Date(endStr).getTime() : null;
+
+      let rows = [...(state.obsRawSeries.data || [])];
+
+      // Filtro local por intervalo de datas
+      if (startTs !== null && !Number.isNaN(startTs)) {
+        rows = rows.filter((r) => new Date(r.observed_at).getTime() >= startTs);
+      }
+      if (endTs !== null && !Number.isNaN(endTs)) {
+        rows = rows.filter((r) => new Date(r.observed_at).getTime() <= endTs);
+      }
+
+      // Ordenação
+      rows.sort((a, b) => {
+        if (sortMode === 'date_asc') return new Date(a.observed_at) - new Date(b.observed_at);
+        if (sortMode === 'date_desc') return new Date(b.observed_at) - new Date(a.observed_at);
+        if (sortMode === 'val_asc') return a.value - b.value;
+        if (sortMode === 'val_desc') return b.value - a.value;
+        return 0;
+      });
+
+      state.obsFilteredRows = rows;
+      renderObservationsTable();
+    }
+
+    function renderObservationsTable() {
+      const series = state.obsRawSeries;
+      const rows = state.obsFilteredRows;
+      const total = rows.length;
+      const totalPages = Math.max(1, Math.ceil(total / state.obsPageSize));
+      state.obsPage = Math.min(state.obsPage, totalPages);
+
+      const start = (state.obsPage - 1) * state.obsPageSize;
+      const pageRows = rows.slice(start, start + state.obsPageSize);
+
+      const metricLabel = series.metric === 'rain' ? 'Chuva' : 'Nível do Rio';
+      const badgeClass = series.metric === 'rain' ? 'badge-rain' : 'badge-level';
+
+      dom.obsSummarySubtitle.textContent =
+        `Estação ${series.station_id} • Métrica: ${metricLabel} (${series.unit}) • Janela da API: ${series.hours}h`;
+
+      if (pageRows.length === 0) {
+        dom.obsTableBody.innerHTML = '';
+        dom.obsEmptyState.style.display = 'flex';
+      } else {
+        dom.obsEmptyState.style.display = 'none';
+        dom.obsTableBody.innerHTML = pageRows
+          .map(
+            (r) => `
+            <tr>
+              <td class="tabular-nums">${escapeHtml(formatDateTimeFull(r.observed_at))}</td>
+              <td><span class="badge badge-slate">${escapeHtml(series.station_id)}</span></td>
+              <td><span class="badge ${badgeClass}">${escapeHtml(metricLabel)}</span></td>
+              <td class="tabular-nums" style="font-weight: 700;">${escapeHtml(formatMetricValue(r.value, series.metric))}</td>
+              <td>${escapeHtml(series.unit)}</td>
+              <td class="tabular-nums" style="color: var(--text-muted); font-size: 0.8rem;">${escapeHtml(r.observed_at)}</td>
+            </tr>
+          `
+          )
+          .join('');
+      }
+
+      const showingStart = total === 0 ? 0 : start + 1;
+      const showingEnd = Math.min(start + state.obsPageSize, total);
+      dom.obsPaginationInfo.textContent = `Mostrando ${showingStart}–${showingEnd} de ${total} registros`;
+      dom.obsPageIndicator.textContent = `Página ${state.obsPage} de ${totalPages}`;
+      dom.obsPrevBtn.disabled = state.obsPage <= 1;
+      dom.obsNextBtn.disabled = state.obsPage >= totalPages;
+    }
+
+    function exportObservationsCsv() {
+      if (!state.obsRawSeries || state.obsFilteredRows.length === 0) return;
+
+      const { station_id, metric, unit } = state.obsRawSeries;
+      const header = ['station_id', 'metric', 'observed_at_utc', 'value', 'unit'];
+      const lines = [
+        header.join(','),
+        ...state.obsFilteredRows.map((r) => [station_id, metric, r.observed_at, r.value, unit].join(',')),
+      ];
+
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `observacoes_${station_id}_${metric}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    /* ==================== MODO DEMO / RECONEXÃO ==================== */
+    function setDemoMode(enabled) {
+      ApiClient.useDemoMode = enabled;
+      dom.toggleDemoModeBtn.textContent = enabled ? 'Conectar à API Real' : 'Usar Seed Local (Demo)';
+      dom.sidebarApiUrl.textContent = enabled ? 'Seed Local (Simulado)' : ApiClient.baseUrl;
+      initializeData();
+    }
+
+    /* ==================== REGISTRO DE EVENTOS ==================== */
+    function bindEvents() {
+      // Navegação SPA
+      dom.navBtns.forEach((btn) => {
+        btn.addEventListener('click', () => switchView(btn.dataset.view));
+      });
+
+      document.querySelector('[data-nav="dashboard"]').addEventListener('click', (e) => {
+        e.preventDefault();
+        switchView('dashboard');
+      });
+
+      // Menu Mobile
+      dom.menuToggleBtn.addEventListener('click', () => toggleMobileSidebar());
+      dom.sidebarBackdrop.addEventListener('click', () => toggleMobileSidebar(false));
+
+      // Botões Globais
+      dom.globalRefreshBtn.addEventListener('click', () => initializeData());
+      dom.retryBtn.addEventListener('click', () => initializeData());
+      dom.toggleDemoModeBtn.addEventListener('click', () => setDemoMode(!ApiClient.useDemoMode));
+      dom.activateDemoFromErrorBtn.addEventListener('click', () => setDemoMode(true));
+
+      // Dashboard
+      dom.dashStationSelect.addEventListener('change', (e) => {
+        state.selectedStationId = e.target.value;
+        loadDashboardForStation(state.selectedStationId, state.dashHours);
+      });
+
+      dom.dashHoursPresets.addEventListener('click', (e) => {
+        const btn = e.target.closest('.preset-btn');
+        if (!btn) return;
+        const hours = Number(btn.dataset.hours);
+        dom.dashCustomHours.value = hours;
+        loadDashboardForStation(state.selectedStationId, hours);
+      });
+
+      dom.dashApplyBtn.addEventListener('click', () => {
+        loadDashboardForStation(state.selectedStationId, dom.dashCustomHours.value);
+      });
+
+      // Estações
+      dom.stationSearchInput.addEventListener('input', renderStationsGrid);
+      dom.stationMunicipalityFilter.addEventListener('change', renderStationsGrid);
+
+      dom.stationsGrid.addEventListener('click', (e) => {
+        const modalBtn = e.target.closest('[data-open-modal]');
+        if (modalBtn) {
+          openStationModal(modalBtn.dataset.openModal);
+          return;
+        }
+        const dashBtn = e.target.closest('[data-open-dashboard]');
+        if (dashBtn) {
+          state.selectedStationId = dashBtn.dataset.openDashboard;
+          dom.dashStationSelect.value = state.selectedStationId;
+          switchView('dashboard');
+          loadDashboardForStation(state.selectedStationId, state.dashHours);
+        }
+      });
+
+      // Modal
+      dom.closeModalBtn.addEventListener('click', closeStationModal);
+      dom.stationModal.addEventListener('click', (e) => {
+        if (e.target === dom.stationModal) closeStationModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && dom.stationModal.classList.contains('open')) {
+          closeStationModal();
+        }
+      });
+      dom.modalApplyBtn.addEventListener('click', loadModalData);
+      dom.modalMetricSelect.addEventListener('change', loadModalData);
+      dom.modalPrevBtn.addEventListener('click', () => {
+        if (state.modalPage > 1) {
+          state.modalPage--;
+          renderModalTable();
+        }
+      });
+      dom.modalNextBtn.addEventListener('click', () => {
+        state.modalPage++;
+        renderModalTable();
+      });
+
+      // Observações
+      dom.obsFetchBtn.addEventListener('click', loadObservationsView);
+      dom.obsStationSelect.addEventListener('change', loadObservationsView);
+      dom.obsMetricSelect.addEventListener('change', loadObservationsView);
+      dom.obsStartDate.addEventListener('change', () => {
+        state.obsPage = 1;
+        applyObservationsFiltersAndRender();
+      });
+      dom.obsEndDate.addEventListener('change', () => {
+        state.obsPage = 1;
+        applyObservationsFiltersAndRender();
+      });
+      dom.obsSortSelect.addEventListener('change', () => {
+        state.obsPage = 1;
+        applyObservationsFiltersAndRender();
+      });
+      dom.obsClearDatesBtn.addEventListener('click', () => {
+        dom.obsStartDate.value = '';
+        dom.obsEndDate.value = '';
+        state.obsPage = 1;
+        applyObservationsFiltersAndRender();
+      });
+      dom.obsPageSize.addEventListener('change', (e) => {
+        state.obsPageSize = Number(e.target.value);
+        state.obsPage = 1;
+        renderObservationsTable();
+      });
+      dom.obsPrevBtn.addEventListener('click', () => {
+        if (state.obsPage > 1) {
+          state.obsPage--;
+          renderObservationsTable();
+        }
+      });
+      dom.obsNextBtn.addEventListener('click', () => {
+        state.obsPage++;
+        renderObservationsTable();
+      });
+      dom.exportCsvBtn.addEventListener('click', exportObservationsCsv);
+    }
+
+    // Inicialização da aplicação
+    dom.sidebarApiUrl.textContent = ApiClient.baseUrl;
+    bindEvents();
+    initializeData();
+  </script>
+</body>
+</html>
