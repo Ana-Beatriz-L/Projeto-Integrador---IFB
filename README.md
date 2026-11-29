@@ -4,7 +4,7 @@ API REST em **Python + Django** que simula o monitoramento de rios e chuvas em e
 
 > **Atenção:** todos os dados são **simulados**. Não representam rios reais e não devem ser usados para alertas ou decisões. Toda resposta da API, inclusive de erro, traz `"simulated": true`.
 
-Projeto feito por um grupo de três pessoas para o desafio da COGMO Technology. Esta versão cobre **somente o backend**, adaptado do desafio original (Node.js, Express e SQLite) para Python e Django.
+Projeto feito por um grupo de três pessoas para o desafio da COGMO Technology. Adaptado do desafio original (Node.js, Express e SQLite) para Python e Django no backend, acompanhado de uma interface web com **landing page** e **frontend de monitoramento**.
 
 ## Tecnologias
 
@@ -16,6 +16,9 @@ Projeto feito por um grupo de três pessoas para o desafio da COGMO Technology. 
 | drf-spectacular | documentação automática (Swagger e Redoc) |
 | django-cors-headers | liberar CORS para um frontend consumir a API |
 | SQLite | banco de dados local, sem instalação extra |
+| HTML5 e CSS3 | estrutura semântica e estilização responsiva da landing page e do frontend |
+| JavaScript (ES6+) | consumo da API via `fetch()`, filtros, paginação e interatividade |
+| Chart.js (CDN) | gráficos separados de nível do rio e de chuva |
 
 ## Endpoints
 
@@ -70,6 +73,32 @@ python manage.py runserver
 
 O servidor fica em `http://127.0.0.1:8000/`. A raiz não tem página: use os endereços da próxima seção.
 
+## Frontend e Landing Page
+
+O projeto conta com uma interface web estática construída em **HTML5, CSS3 puro e JavaScript (Vanilla JS)** que consome a API Django conforme o contrato definido em `docs/api-contract.md`.
+
+- **Landing Page:** página inicial de apresentação do projeto, explicando o contexto do monitoramento hidrológico simulado e direcionando para o painel.
+- **Dashboard Geral:** cards de resumo (KPIs) com total de estações e últimas leituras, seletor de estação, filtro de janela de histórico (`1` a `72` horas) e gráficos separados em Chart.js para nível do rio (`m`) e chuva (`mm/h`).
+- **Estações:** listagem com busca por código, nome, rio ou município, além de visualização detalhada por estação com gráfico individual e tabela paginada.
+- **Observações:** tabela em modo somente leitura (a API aceita apenas `GET`) com filtros locais por data, ordenação, paginação e exportação em CSV.
+- **Conformidade com o contrato:** exibição constante do aviso de dados simulados (`simulated: true`), tratamento amigável de erros da API e preservação de lacunas sem preenchimento artificial.
+
+### Como rodar o frontend localmente
+
+Com o backend Django em execução em `http://127.0.0.1:8000`, sirva os arquivos do frontend por um servidor HTTP local:
+
+- **Via Python** (no diretório dos arquivos HTML):
+
+```bash
+python3 -m http.server 5500
+```
+
+Depois, acesse `http://127.0.0.1:5500` no navegador.
+
+- **Via VS Code:** abra o arquivo inicial (landing page ou `index.html`) utilizando a extensão **Live Server** (*Open with Live Server*).
+
+Caso o backend esteja em outro endereço ou porta, ajuste a constante `API_BASE_URL` no módulo de API do frontend.
+
 ## Documentação da API
 
 | O quê | Endereço |
@@ -78,7 +107,7 @@ O servidor fica em `http://127.0.0.1:8000/`. A raiz não tem página: use os end
 | Redoc (leitura) | http://127.0.0.1:8000/api/redoc |
 | Schema OpenAPI | http://127.0.0.1:8000/api/schema |
 | Contrato em texto | [docs/api-contract.md](docs/api-contract.md) |
-| Painel de administração | http://127.0.0.1:8000/admin/ (com a barra final) |
+| Painel de administração | http://127.0.0.1:8000/admin/ |
 
 Para entrar no painel de administração, crie um usuário com `python manage.py createsuperuser`.
 
@@ -186,7 +215,6 @@ Os valores vêm das mesmas fórmulas do `seed.js` (seno para o nível, resto de 
 
 ## Próximos passos
 
-- Interface web com gráficos separados de nível e chuva, consumindo esta API (o CORS já está configurado).
 - Mais testes de casos extremos e filtro por intervalo de datas.
 
 Ficam fora do escopo: previsão por IA, alertas de risco, sensores reais, autenticação e deploy.
