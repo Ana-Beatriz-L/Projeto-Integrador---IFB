@@ -155,7 +155,7 @@ O banco tem duas tabelas, que seguem a estrutura do `seed.js` original: `station
 
 ### MER (modelo conceitual)
 
-![MER]
+![MER](docs/MER.png)
 
 Uma estação **possui** várias observações, e cada observação pertence a exatamente uma estação (relacionamento 1:N).
 
