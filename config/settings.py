@@ -21,9 +21,9 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
-    "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -94,6 +94,5 @@ SPECTACULAR_SETTINGS = {
     "REDOC_DIST": "https://cdn.jsdelivr.net/npm/redoc@2.1.5",
 }
 
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:8001",
-]
+# Libera o acesso de qualquer origem para o frontend HTML local
+CORS_ALLOW_ALL_ORIGINS = True 
