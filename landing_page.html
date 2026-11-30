@@ -1402,7 +1402,7 @@
 
       <div class="nav-actions">
         <!-- Link relativo para o Frontend na mesma pasta do projeto -->
-        <a href="./monitoramento_hidrol_gico_cogmo.html" target="_blank" rel="noopener noreferrer" class="btn btn--primary btn--sm" data-frontend-link>
+        <a href="./painel.html" target="_blank" rel="noopener noreferrer" class="btn btn--primary btn--sm" data-frontend-link>
           Acessar Dashboard
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
         </a>
@@ -1427,7 +1427,7 @@
     <a href="#equipe" class="nav-link">Equipe</a>
     <a href="http://127.0.0.1:8000/api/stations" target="_blank" rel="noopener noreferrer" class="nav-link" data-api-route="/api/stations" data-api-label="Interface Django REST (/api/stations)">Interface Django REST</a>
     <a href="http://127.0.0.1:8000/admin/" target="_blank" rel="noopener noreferrer" class="nav-link" data-api-route="/admin/" data-api-label="Painel de Administração Django (/admin/)">Painel Admin (/admin/)</a>
-    <a href="./monitoramento_hidrol_gico_cogmo.html" target="_blank" rel="noopener noreferrer" class="btn btn--primary" data-frontend-link>
+    <a href="./painel.html" target="_blank" rel="noopener noreferrer" class="btn btn--primary" data-frontend-link>
       Acessar Dashboard
     </a>
   </nav>
@@ -1854,7 +1854,7 @@
             Acesse o Dashboard Frontend, navegue diretamente pela interface do Django REST Framework, gerencie registros no Django Admin ou consulte a documentação Swagger/Redoc.
           </p>
           <div class="cta-banner__actions">
-            <a href="./monitoramento_hidrol_gico_cogmo.html" target="_blank" rel="noopener noreferrer" class="btn btn--primary" data-frontend-link>
+            <a href="./painel.html" target="_blank" rel="noopener noreferrer" class="btn btn--primary" data-frontend-link>
               Acessar Dashboard (Frontend)
             </a>
             <a href="http://127.0.0.1:8000/api/stations" target="_blank" rel="noopener noreferrer" class="btn btn--secondary" data-api-route="/api/stations" data-api-label="Interface Django REST (/api/stations)">
@@ -1910,7 +1910,7 @@
         <div>
           <h4 class="footer__title">Aplicação &amp; Navegação</h4>
           <ul class="footer__links">
-            <li><a href="./monitoramento_hidrol_gico_cogmo.html" target="_blank" rel="noopener noreferrer" data-frontend-link>Acessar Dashboard (Frontend)</a></li>
+            <li><a href="./painel.html" target="_blank" rel="noopener noreferrer" data-frontend-link>Acessar Dashboard (Frontend)</a></li>
             <li><a href="#sobre">Sobre &amp; Regras do Projeto</a></li>
             <li><a href="#funcionalidades">Funcionalidades</a></li>
             <li><a href="#arquitetura">Arquitetura e Stack</a></li>
@@ -2002,11 +2002,11 @@
       /* ----------------------------------------------------------------------
          CONFIGURAÇÃO RÁPIDA:
          1. FRONTEND_URL -> Caminho relativo para o arquivo do Dashboard
-            (basta manter landing.html e monitoramento_hidrol_gico_cogmo.html
+            (basta manter landing.html e painel.html
             na mesma pasta do projeto)
          2. DEFAULT_API_BASE -> URL base do backend Django
          ---------------------------------------------------------------------- */
-      const FRONTEND_URL = './monitoramento_hidrol_gico_cogmo.html';
+      const FRONTEND_URL = './painel.html';
       const DEFAULT_API_BASE = 'http://127.0.0.1:8000';
 
       document.querySelectorAll('[data-frontend-link]').forEach((el) => {
